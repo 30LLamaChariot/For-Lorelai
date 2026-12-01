@@ -58,3 +58,16 @@ const FIC_READ = [
   { hours: 1, cost: 3 },
   { hours: 4, cost: 8 },
 ];
+
+// ---- Tiny Room: autoclicker, Mars the leopard gecko, the (empty) fish tank ----
+const MARS_FED_SEC = 300;       // each treat keeps Mars "well fed" this many seconds
+const MARS_FED_MAX = 900;       // ...stacking up to this much
+const MARS_FED_MULT = 1.5;      // ALL production x this while Mars is well fed
+const MARS_BOND_PER = 0.03;     // permanent +3% ALL production per bond level
+const MARS_PETS_PER_BOND = 25;  // pets needed for one bond level (each treat is also +1 bond)
+const MARS_FEED_MINUTES = 1;    // a treat costs this many minutes of current Isopods/sec (min 100)
+
+// ---- Click combo (works for manual AND auto clicks) ----
+const COMBO_MAX = 100;          // heat cap; each click adds 1 heat
+const COMBO_DECAY = 6;          // heat lost per second (so ~6+ clicks/s keeps it climbing)
+const COMBO_MULT = 3;           // scoop value multiplier at full heat (scales linearly from x1)

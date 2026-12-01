@@ -58,6 +58,10 @@ function newGame() {
     ms: {}, ach: {}, storySeen: {}, log: [],
     fic: freshFic(),
     finalBought: false,
+    mars: { fedUntil: 0, treats: 0, pets: 0 },
+    tank: 0,
+    heat: 0,
+    abil: {},
     autoAcc: 0,
     settings: { muted: false, vol: 0.5 },
     stats: { clicks: 0, events: 0, rushes: 0, bounties: 0, relics: 0, totalParades: 0 },
@@ -84,7 +88,7 @@ function computeFx(g) {
     muskRate: 1, muskPower: 1, offEff: OFFLINE_BASE_EFF, offCap: OFFLINE_BASE_CAP_H, autoBuy: false,
     eventRate: 1, eventPower: 1, startIso: 0, eyeGain: 1, kjGain: 1, both: false, lowgens: 1, highgens: 1,
     bSlots: 1, bReward: 1, bSuccess: 0, bAuto: false, vRate: 1, vAuto: false, vRadiant: false, vDucat: 1,
-    wordRate: 1, kudosRate: 1, readEff: 0.5, bmRate: 1,
+    wordRate: 1, kudosRate: 1, readEff: 0.5, bmRate: 1, autoClick: 0,
   };
   for (let i = 0; i < GENS.length; i++) f["gen" + i] = 1;
   for (const id in g.up) {
@@ -112,8 +116,31 @@ function buffMult() { let m = 1; for (const b of game.buffs) m *= b.x; return m;
 const ficOn = () => game.lifeIso >= FIC_UNLOCK || game.fic.total > 0;
 const ficBonus = id => 1 + FIC_PER * game.fic.fics[id];
 const masteredCount = () => (game.mastered.mando ? 1 : 0) + (game.mastered.void ? 1 : 0);
-const globalMult = () => fx.global * eyeMult() * kjMult() * masteryMult() * muskMult() * partsMult() * ficBonus("iso");
+const globalMult = () => fx.global * marsMult() * tankMult() * eyeMult() * kjMult() * masteryMult() * muskMult() * partsMult() * ficBonus("iso");
 const prodMult = () => globalMult() * (sugarActive() ? fx.sugarMult : 1) * buffMult();
+
+// ---------- Tiny Room: Mars & the fish tank ----------
+const marsFed = () => game.clock < game.mars.fedUntil;
+const marsBond = () => game.mars.treats + Math.floor(game.mars.pets / MARS_PETS_PER_BOND);
+const marsMult = () => (1 + MARS_BOND_PER * marsBond()) * (marsFed() ? MARS_FED_MULT : 1);
+const marsFeedCost = () => Math.max(100, isoPerSec() * 60 * MARS_FEED_MINUTES);
+function feedMars() {
+  const c = marsFeedCost();
+  if (game.iso < c) return false;
+  game.iso -= c;
+  game.mars.fedUntil = Math.min(Math.max(game.clock, game.mars.fedUntil) + MARS_FED_SEC, game.clock + MARS_FED_MAX);
+  game.mars.treats++;
+  return true;
+}
+function petMars() { game.mars.pets++; return true; }
+const tankMult = () => { let m = 1; for (let i = 0; i < game.tank && i < TANK_STEPS.length; i++) m *= TANK_STEPS[i].mult; return m; };
+function buyTankStep() {
+  const st = TANK_STEPS[game.tank];
+  if (!st || game.iso < st.cost) return false;
+  game.iso -= st.cost;
+  game.tank++;
+  return true;
+}
 
 function genRate(i) {
   return GENS[i].base * msMult[i] * fx["gen" + i] * (i < 8 ? fx.lowgens : fx.highgens);
@@ -123,7 +150,9 @@ function isoPerSec() {
   for (let i = 0; i < GENS.length; i++) if (game.gens[i]) s += game.gens[i] * genRate(i);
   return s * prodMult();
 }
-const clickValue = () => (1 + isoPerSec() * fx.clickProd) * fx.click;
+const comboMult = () => 1 + (COMBO_MULT - 1) * (game.heat / COMBO_MAX);
+function clickBuff() { let m = 1; for (const b of game.buffs) if (b.c) m *= b.c; return m; }
+const clickValue = () => (1 + isoPerSec() * fx.clickProd) * fx.click * comboMult() * clickBuff();
 const gumPerSec = () => game.factories * fx.gumRate;
 const muskPerSec = () => game.binturongs * 0.1 * fx.muskRate * ficBonus("bint");
 const sugarCost = () => Math.max(10, 20 * gumPerSec());
@@ -168,6 +197,7 @@ function addIso(x) { game.iso += x; game.runIso += x; game.lifeIso += x; }
 function scoop() {
   const v = clickValue();
   addIso(v);
+  game.heat = Math.min(COMBO_MAX, game.heat + 1);
   game.stats.clicks++;
   return v;
 }
@@ -474,12 +504,32 @@ function catchEvent() {
     }
     case "bubble": { const a = Math.max(gumPerSec() * 45, 20) * p; game.gum += a; msg = `Chaos Gum Bubble! +${fmt(a)} Gum.`; break; }
     case "void": { const a = voidRate() * 90 * p; game.mission.void.traces += a; msg = `Void Fissure! +${fmt(a)} Void Traces.`; break; }
+    case "gecko": { const a = Math.max(ips * 45, 40) * p; addIso(a); msg = `Mars caught a snack and shared the spoils! +${fmt(a)} Isopods.`; break; }
     case "bookmark": { game.fic.bookmarks++; msg = "New chapter! +1 Bookmark. Time to read."; break; }
     case "zoomies": {
       game.buffs.push({ id: "zoomies", until: game.clock + 15 * Math.min(p, 2), x: 7 });
       msg = "BINTURONG ZOOMIES! x7 production!"; break;
     }
   }
+  sfx("catch");
+  hooks.toast(msg);
+  return msg;
+}
+
+// ---------- Abilities ----------
+const abilityLeft = id => Math.max(0, (game.abil[id] || 0) - game.clock);
+function useAbility(id) {
+  const a = ABILITIES.find(x => x.id === id);
+  if (!a || !a.test(game) || abilityLeft(id) > 0) return null;
+  let msg = "";
+  switch (id) {
+    case "frenzy": game.buffs.push({ id: "frenzy", until: game.clock + 15, x: 1, c: 10 }); msg = "Scoop Frenzy! Scooping x10 for 15s."; break;
+    case "stampede": { const v = Math.max(isoPerSec() * 300, 50); addIso(v); msg = `Stampede! +${fmt(v)} Isopods.`; break; }
+    case "pep": game.buffs.push({ id: "pep", until: game.clock + 20, x: 5 }); msg = "Pep Rally! ALL production x5 for 20s."; break;
+    case "gum": { const v = Math.max(gumPerSec() * 120, 20); game.gum += v; msg = `Gum Frenzy! +${fmt(v)} Gum.`; break; }
+    case "serenade": { const v = Math.max(muskPerSec() * 120, 2); game.musk += v; msg = `Serenade! +${fmt(v, true)} Musk.`; break; }
+  }
+  game.abil[id] = game.clock + a.cd;
   sfx("catch");
   hooks.toast(msg);
   return msg;
@@ -503,6 +553,8 @@ function tick(dt, quiet) {
   if (game.buffs.length) game.buffs = game.buffs.filter(b => b.until > game.clock);
 
   addIso(isoPerSec() * dt);
+  if (fx.autoClick > 0) addIso(clickValue() * fx.autoClick * dt);
+  game.heat = Math.max(0, Math.min(COMBO_MAX, game.heat + ((fx.autoClick > 0 ? fx.autoClick : 0) - COMBO_DECAY) * dt));
   if (game.factories) game.gum += gumPerSec() * dt;
   if (game.binturongs) game.musk += muskPerSec() * dt;
   if (ficOn()) {

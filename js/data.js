@@ -91,6 +91,10 @@ GEN_BOOSTS.forEach(([a, b], i) => {
   U(`gen${i}b`, "shop", b, `${GENS[i].name} output x3`, "iso", c * 4000, [[`gen${i}`, "x", 3]], g => g.gens[i] >= 10);
 });
 
+// -- Tiny Room (kind "room": never resets) --
+U("auto1", "room", "Desk-Lamp Scooper 3000", "Scoops for you 10 times a second. Survives every reset.", "iso", 1500, [["autoClick", "+", 10]], g => g.gens[0] >= 1);
+U("auto2", "room", "Caffeinated Scooper", "Auto-scooping +10/s (20/s total)", "iso", 5e5, [["autoClick", "+", 10]], g => !!g.up.auto1);
+
 // -- Gum --
 const gumUnlocked = g => g.factories >= 1;
 U("gum1", "gum", "Cinnamon Flavor", "Gum production x2", "gum", 100, [["gumRate", "x", 2]], gumUnlocked);
@@ -272,24 +276,32 @@ const STORY = {
   win: "It's done.",
 };
 
-// ---------- Rotating ticker: real facts mixed with nonsense ----------
+// ---------- Rotating ticker: cute phrases in MCR ----------
 const TICKER = [
-  "Isopod fact: they breathe through gills. Yes, on land. Yes, that's why they love damp places.",
-  "Pill bugs roll into a ball. Sow bugs can't. Don't tell the isopods which one they are.",
-  "Binturongs smell like buttered popcorn thanks to a compound called 2-AP. Science.",
-  "A binturong is neither a bear nor a cat. It's a binturong.",
-  "Binturongs have a prehensile tail. They can hang off things like a very fluffy monkey.",
-  "Isopods are crustaceans. They're closer to shrimp than to insects.",
-  "Female isopods carry their eggs in a pouch called a marsupium. Isopods are tiny kangaroos.",
-  "\"Dairy cow\" isopods are real. They look like cows. Nobody asked for this.",
-  "Rubber ducky isopods are real, orange, and adorable.",
-  "Some isopods drink through their butts. You're welcome.",
-  "Gum doesn't actually stay in your stomach for seven years. The isopods' stomachs are fine.",
-  "Somewhere, a Tenno is farming relics. You can relate.",
-  "Grandmaster Mandalorian's Guild Rule #1: don't talk about how many isopods you own.",
-  "Fun fact: you can't spell 'emo' without 'me'. You can spell 'isopod' without any of that.",
-  "Sometimes the best thing to do is sit under a log and wait for the world to be damp again.",
-  "Another day, another banana peel. The isopods are thriving.",
+  "I'm okay. (The isopods are thriving. The isopods were never not thriving.)",
+  "Welcome to the Black Parade. Please wipe your tiny legs.",
+  "Na na na, na na na na na. (Rolls into a ball.)",
+  "Helena would have loved the log. Helena would have loved Mars, too.",
+  "Teenagers scare the living daylights out of me. Isopods do not. Isopods are small.",
+  "Sing it for the pillbugs, sing it for the gecko, sing it for the empty fish tank.",
+  "Famous last words: \"one more upgrade and then I'll sleep.\"",
+  "Gerard would approve of the eyeliner. The isopods have none, but it's the thought.",
+  "Mama, we're all gonna be damp. Pass the banana peels.",
+  "Cemetery drive, but it's a very small cemetery for very small leaves.",
+  "Thank you for the venom, said no isopod ever, because they are sweet.",
+  "I don't love you like I loved you yesterday, I love you more. (This is about gum.)",
+  "The Ghost of You is just a molted exoskeleton. Isopods are very dramatic like that.",
+  "Disenchanted? Never. We have a gecko.",
+  "Killjoys, make some noise. Quietly. Mars is basking.",
+  "Dead! Is not how the isopods feel. They feel well-moisturized.",
+  "Welcome back, Lorelai. The empire kept the lights damp for you.",
+  "Vampires will never hurt you. Neither will binturongs. Probably.",
+  "Not the end, not even close. Plenty of log left.",
+  "You're not alone. There are literally millions of isopods.",
+  "Black parade, red heart, tiny legs.",
+  "Skeleton in the closet? It's an isopod. It's fine. It likes the closet.",
+  "Mars looked at the empty fish tank and sighed in gecko.",
+  "May your eyeliner be sharp and your terrariums humid.",
 ];
 
 // ---------- Mini-events ----------
@@ -299,5 +311,27 @@ const EVENT_TYPES = [
   { id: "bubble", emoji: "🫧", label: "Chaos Gum Bubble", weight: 3, test: g => g.factories >= 1 },
   { id: "void", emoji: "🌀", label: "Void Fissure", weight: 3, test: g => g.mission.choice === "void" || g.mission.choice === "both" },
   { id: "bookmark", emoji: "🔖", label: "New Chapter Alert", weight: 0, test: g => g.lifeIso >= FIC_UNLOCK && g.fic.total >= 1 },
+  { id: "gecko", emoji: "🦎", label: "Mars Is Hunting", weight: 2, test: g => g.lifeIso >= 2000 },
   { id: "zoomies", emoji: "💨", label: "Binturong Zoomies", weight: 1, test: g => g.binturongs >= 1 },
+];
+
+// ---------- The fish tank (it has never had a fish in it) ----------
+// Bought in order with Isopods. Each step is permanent and multiplies ALL production.
+const TANK_STEPS = [
+  { name: "Fill It With Water", cost: 2e4, mult: 1.1, joke: "It's wet. It's a tank. It's still empty." },
+  { name: "Aquarium Gravel", cost: 2e6, mult: 1.1, joke: "Lovely gravel. Nothing is sitting on it." },
+  { name: "Tiny Plastic Castle", cost: 5e8, mult: 1.2, joke: "Prime real estate. Zero tenants." },
+  { name: "Bubbler", cost: 1e12, mult: 1.3, joke: "Bubbles for nobody. Very peaceful." },
+  { name: "Sign: \"FISH WANTED\"", cost: 1e17, mult: 1.5, joke: "Applications are open. Nobody has applied." },
+  { name: "Gerald The Fish (Imaginary)", cost: 1e22, mult: 2, joke: "You can't see Gerald. Gerald is thriving." },
+];
+
+// ---------- Abilities (on cooldown) ----------
+// effect logic lives in engine.js useAbility(); cd is in seconds of game time.
+const ABILITIES = [
+  { id: "frenzy", emoji: "👆", name: "Scoop Frenzy", cd: 90, desc: "Scooping x10 for 15s. Autoclicker included.", test: g => g.lifeIso >= 200 },
+  { id: "stampede", emoji: "🌊", name: "Isopod Stampede", cd: 240, desc: "Instantly gain 5 minutes of Isopod production.", test: g => g.lifeIso >= 1000 },
+  { id: "pep", emoji: "📣", name: "Black Parade Pep Rally", cd: 150, desc: "ALL production x5 for 20s.", test: g => g.lifeIso >= 10000 },
+  { id: "gum", emoji: "🫧", name: "Gum Frenzy", cd: 180, desc: "Instantly gain 2 minutes of Gum.", test: g => g.factories >= 1 },
+  { id: "serenade", emoji: "🎶", name: "Binturong Serenade", cd: 180, desc: "Instantly gain 2 minutes of Popcorn Musk.", test: g => g.binturongs >= 1 },
 ];

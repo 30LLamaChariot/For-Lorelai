@@ -42,6 +42,8 @@ const ui = {
 // ---------- Tabs ----------
 const TABS = [
   { id: "farm", label: "Isopod Farm", show: () => true },
+  { id: "room", label: "Tiny Room", show: () => true },
+  { id: "abil", label: "Abilities", show: g => g.lifeIso >= 200 },
   { id: "shop", label: "Upgrades", show: g => g.lifeIso >= 100 },
   { id: "gum", label: "Gum Factory", show: g => g.lifeIso >= 1000 || g.factories > 0 },
   { id: "sanc", label: "Binturong Sanctuary", show: g => g.lifeIso >= 1e5 || g.binturongs > 0 },
@@ -180,7 +182,8 @@ function updateFarm() {
     setText(ui.finalText, `${fmt(game.iso)} / ${fmt(FINAL_COST)} Isopods · ${eta}`);
     setDisabled(ui.finalBtn, game.iso < FINAL_COST);
   }
-  setText(ui.scoopInfo, `+${fmt(clickValue(), true)} per scoop`);
+  setText(ui.scoopInfo, `+${fmt(clickValue(), true)} per scoop` + (fx.autoClick > 0 ? ` · auto-scooping ${fx.autoClick}/s` : "") + ` · combo x${comboMult().toFixed(2)}`);
+  setCls(ui.scoopBtn, "auto", fx.autoClick > 0);
   GENS.forEach((g, i) => {
     const r = ui.gens[i];
     const vis = i === 0 || game.gens[i] > 0 || game.runIso >= g.cost * 0.3;
@@ -639,6 +642,185 @@ function showFinal() {
   showModal("🎉 You did it, Lorelai 🎉", [FINAL_MESSAGE, word, h("p", "muted", "(This is your key. Keep it safe.)")], "Keep playing", "final");
 }
 
+// ---------- Abilities ----------
+function buildAbil() {
+  const p = h("section", "panel");
+  p.append(h("h2", null, "Abilities"));
+  p.append(h("p", "muted", "Big buttons with cooldowns. Use them whenever they're ready; the timers keep running while you're away."));
+  ui.abil = {};
+  const grid = h("div", "abil-grid");
+  ABILITIES.forEach(a => {
+    const b = h("button", "abil");
+    const name = h("span", "up-name", `${a.emoji} ${a.name}`);
+    const desc = h("span", "up-desc", a.desc);
+    const state = h("span", "up-cost");
+    b.append(name, desc, state);
+    b.addEventListener("click", () => { if (useAbility(a.id)) SFX.buy(); else SFX.deny(); render(); });
+    ui.abil[a.id] = { b, state, a };
+    grid.append(b);
+  });
+  p.append(grid);
+  return p;
+}
+function updateAbil() {
+  for (const id in ui.abil) {
+    const { b, state, a } = ui.abil[id];
+    const ok = a.test(game);
+    setShow(b, ok);
+    if (!ok) continue;
+    const left = abilityLeft(id);
+    setText(state, left > 0 ? `Cooling down: ${fmtTime(left)}` : "Ready!");
+    setDisabled(b, left > 0);
+    setCls(b, "ready", left <= 0);
+  }
+}
+
+// ---------- Tiny Room ----------
+const ROOM_SVG = `
+<svg viewBox="0 0 480 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lorelai's tiny room">
+  <rect width="480" height="270" fill="#1a1620"/>
+  <rect y="205" width="480" height="65" fill="#2a2230"/>
+  <rect x="190" y="22" width="90" height="70" rx="4" fill="#0e1a2e" stroke="#4b4358" stroke-width="4"/>
+  <path d="M235 22v70M190 57h90" stroke="#4b4358" stroke-width="3"/>
+  <circle cx="258" cy="40" r="9" fill="#e9e4d0"/>
+  <rect x="12" y="150" width="130" height="58" rx="6" fill="#3a2a3f"/>
+  <rect x="12" y="150" width="130" height="22" rx="6" fill="#c4122f"/>
+  <rect x="18" y="140" width="40" height="18" rx="8" fill="#ece7db"/>
+  <rect x="300" y="28" width="60" height="40" fill="#0b0b0e" stroke="#c4122f" stroke-width="2"/>
+  <text x="330" y="52" fill="#ece7db" font-size="9" text-anchor="middle" font-family="serif">THE BLACK</text>
+  <text x="330" y="62" fill="#c4122f" font-size="9" text-anchor="middle" font-family="serif">PARADE</text>
+  <rect x="150" y="178" width="320" height="30" fill="#33293a"/>
+  <rect x="150" y="174" width="320" height="6" fill="#4b4358"/>
+
+  <!-- Mars's tank -->
+  <g id="marsTank">
+    <rect x="160" y="104" width="140" height="70" fill="#162018" stroke="#6f8f5c" stroke-width="3"/>
+    <circle id="marsLamp" cx="190" cy="112" r="26" fill="#e3b341" opacity="0"/>
+    <rect x="160" y="160" width="140" height="14" fill="#7a6a4a"/>
+    <path d="M250 160q10-18 24 0z" fill="#5a5560"/>
+    <g id="marsGecko">
+      <path d="M208 150q-18 4-26-8" stroke="#d9b24c" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <ellipse cx="222" cy="150" rx="22" ry="9" fill="#e3b341"/>
+      <circle cx="214" cy="147" r="2" fill="#7a4a1a"/><circle cx="224" cy="146" r="2" fill="#7a4a1a"/><circle cx="232" cy="148" r="2" fill="#7a4a1a"/>
+      <ellipse cx="246" cy="148" rx="10" ry="7" fill="#efc24f"/>
+      <circle cx="250" cy="145" r="2" fill="#0b0d12"/>
+    </g>
+  </g>
+
+  <!-- Fish tank (no fish) -->
+  <g id="fishTank">
+    <rect id="waterRect" x="318" y="170" width="140" height="0" fill="#2e6f9a" opacity="0.55"/>
+    <rect id="gravelRect" x="318" y="164" width="140" height="10" fill="#8a7f6a" hidden/>
+    <g id="castle" hidden><rect x="340" y="140" width="28" height="24" fill="#c28bd4"/><rect x="340" y="134" width="6" height="8" fill="#c28bd4"/><rect x="351" y="134" width="6" height="8" fill="#c28bd4"/><rect x="362" y="134" width="6" height="8" fill="#c28bd4"/><rect x="349" y="150" width="10" height="14" fill="#1a1620"/></g>
+    <g id="bubbles" hidden fill="none" stroke="#bfe3f5" stroke-width="1.5"><circle class="bub b1" cx="420" cy="160" r="3"/><circle class="bub b2" cx="426" cy="150" r="2"/><circle class="bub b3" cx="418" cy="138" r="4"/></g>
+    <g id="fishSign" hidden><rect x="380" y="108" width="62" height="20" fill="#ece7db"/><text x="411" y="122" font-size="9" text-anchor="middle" fill="#0b0b0e" font-family="sans-serif">FISH WANTED</text></g>
+    <g id="gerald" hidden opacity="0.35"><path d="M378 122q14-12 30 0q-16 12-30 0zM408 122l10-7v14z" fill="none" stroke="#bfe3f5" stroke-width="1.5" stroke-dasharray="3 2"/></g>
+    <rect x="318" y="100" width="140" height="74" fill="none" stroke="#9fb6c8" stroke-width="3"/>
+  </g>
+
+  <!-- Isopod Empire bin -->
+  <g id="isoBin">
+    <rect x="30" y="212" width="110" height="44" rx="5" fill="#241e2a" stroke="#6f8f5c" stroke-width="3"/>
+    <rect x="30" y="238" width="110" height="18" fill="#3e2f22"/>
+    <g id="isoDots" fill="#9aa3b2"></g>
+    <text x="85" y="206" fill="#6f8f5c" font-size="10" text-anchor="middle" font-family="sans-serif">THE EMPIRE</text>
+  </g>
+</svg>`;
+
+function svgShow(e, on) { if (e._s !== on) { e._s = on; e.toggleAttribute("hidden", !on); } }
+
+function buildRoom() {
+  const p = h("section", "panel");
+  p.append(h("h2", null, "Lorelai's Tiny Room"));
+  p.append(h("p", "muted", "Every empire starts somewhere. This one started in a very small room, with a very large number of isopods."));
+  const scene = h("div", "room-scene");
+  scene.innerHTML = ROOM_SVG;
+  p.append(scene);
+  ui.room = {
+    water: scene.querySelector("#waterRect"), gravel: scene.querySelector("#gravelRect"),
+    castle: scene.querySelector("#castle"), bubbles: scene.querySelector("#bubbles"),
+    sign: scene.querySelector("#fishSign"), gerald: scene.querySelector("#gerald"),
+    lamp: scene.querySelector("#marsLamp"), gecko: scene.querySelector("#marsGecko"),
+    dots: [], sig: "",
+  };
+  const dotG = scene.querySelector("#isoDots");
+  for (let i = 0; i < 14; i++) {
+    const e = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+    e.setAttribute("cx", 42 + (i % 7) * 15); e.setAttribute("cy", i < 7 ? 228 : 246);
+    e.setAttribute("rx", 5); e.setAttribute("ry", 3.5); e.setAttribute("hidden", "");
+    dotG.append(e); ui.room.dots.push(e);
+  }
+
+  // Desk gizmos (autoclicker)
+  p.append(h("h3", null, "Desk Gizmos"));
+  ui.autoInfo = h("p", "muted");
+  p.append(ui.autoInfo);
+  p.append(upgradeList(["room"], { showOwned: true }));
+
+  // Mars
+  const mars = h("div", "card");
+  mars.append(h("h3", null, "🦎 Mars, Leopard Gecko"));
+  ui.marsText = h("p", "muted");
+  ui.marsStats = h("p", "muted");
+  const mrow = h("div", "btn-row");
+  ui.marsPet = h("button", "plain", "Pet Mars");
+  ui.marsPet.addEventListener("click", () => { petMars(); SFX.click(); render(); });
+  ui.marsFeed = h("button", "plain");
+  ui.marsFeed.addEventListener("click", () => { if (feedMars()) SFX.buy(); else SFX.deny(); render(); });
+  mrow.append(ui.marsPet, ui.marsFeed);
+  mars.append(ui.marsText, ui.marsStats, mrow);
+  p.append(mars);
+
+  // Fish tank
+  const tank = h("div", "card");
+  tank.append(h("h3", null, "🐟 The Fish Tank (No Fish)"));
+  ui.tankText = h("p", "muted");
+  ui.tankBtn = h("button", "plain");
+  ui.tankBtn.addEventListener("click", () => { if (buyTankStep()) SFX.buy(); else SFX.deny(); render(); });
+  ui.tankDone = h("p", "muted");
+  tank.append(ui.tankText, ui.tankBtn, ui.tankDone);
+  p.append(tank);
+  return p;
+}
+function updateRoom() {
+  const r = ui.room;
+  // Isopod bin fills up as the empire grows.
+  const n = Math.min(14, Math.floor(Math.log10(game.lifeIso + 1) * 1.2));
+  r.dots.forEach((d, i) => svgShow(d, i < n));
+  // Fish tank stages.
+  const t = game.tank;
+  if (r.sig !== String(t)) {
+    r.sig = String(t);
+    const wh = t >= 1 ? 62 : 0;
+    r.water.setAttribute("height", wh); r.water.setAttribute("y", 172 - wh);
+    svgShow(r.gravel, t >= 2); svgShow(r.castle, t >= 3); svgShow(r.bubbles, t >= 4);
+    svgShow(r.sign, t >= 5); svgShow(r.gerald, t >= 6);
+  }
+  // Mars.
+  const fed = marsFed();
+  r.lamp.setAttribute("opacity", fed ? 0.22 : 0);
+  setCls(r.gecko, "fed", fed);
+  setText(ui.marsText, fed
+    ? `Mars is well fed and basking: ALL production x${MARS_FED_MULT} for ${fmtTime(game.mars.fedUntil - game.clock)}.`
+    : "Mars is staring at you. She would like a snack. (Treats cost about a minute of income.)");
+  setText(ui.marsStats, `Bond level ${marsBond()} → permanent ALL production x${(1 + MARS_BOND_PER * marsBond()).toFixed(2)} · ${game.mars.treats} treats · ${game.mars.pets} pets (every ${MARS_PETS_PER_BOND} pets = +1 bond)`);
+  setText(ui.marsFeed, `Feed Mars (${fmt(marsFeedCost())} Isopods)`);
+  setDisabled(ui.marsFeed, game.iso < marsFeedCost());
+  // Tank.
+  const st = TANK_STEPS[t];
+  if (st) {
+    setText(ui.tankText, t === 0 ? "A 20-gallon tank. It has never held a single fish. Let's improve it anyway." : TANK_STEPS[t - 1].joke);
+    setText(ui.tankBtn, `${st.name} — ${fmt(st.cost)} Isopods (ALL production x${st.mult})`);
+    setDisabled(ui.tankBtn, game.iso < st.cost);
+    setShow(ui.tankBtn, true);
+  } else {
+    setText(ui.tankText, TANK_STEPS[TANK_STEPS.length - 1].joke);
+    setShow(ui.tankBtn, false);
+  }
+  setText(ui.tankDone, `Tank upgrades: ${t}/${TANK_STEPS.length} · fish: 0 (Gerald doesn't count) · bonus x${tankMult().toFixed(2)}`);
+  setText(ui.autoInfo, fx.autoClick > 0 ? `Auto-scooping ${fx.autoClick} times per second.` : "A tiny robot arm would be handy. Buy one below once you own an isopod log.");
+}
+
 // ---------- Header ----------
 const CHIPS = [
   { id: "iso", label: "Isopods", show: () => true, val: () => fmt(game.iso), rate: () => `${fmt(isoPerSec(), true)}/s` },
@@ -714,7 +896,7 @@ function updateEvent() {
 // ---------- Top-level ----------
 function buildUI() {
   const nav = $("#tabs"), main = $("#panels");
-  const builders = { farm: buildFarm, shop: buildShop, gum: buildGum, sanc: buildSanctuary, fic: buildFic, missions: buildMissions, parade: buildParade, log: buildLog, settings: buildSettings };
+  const builders = { farm: buildFarm, room: buildRoom, abil: buildAbil, shop: buildShop, gum: buildGum, sanc: buildSanctuary, fic: buildFic, missions: buildMissions, parade: buildParade, log: buildLog, settings: buildSettings };
   TABS.forEach(t => {
     const b = h("button", "tab", t.label);
     b.addEventListener("click", () => selectTab(t.id));
@@ -734,6 +916,8 @@ function render() {
   updateQtyBars();
   switch (ui.tab) {
     case "farm": updateFarm(); break;
+    case "room": updateRoom(); break;
+    case "abil": updateAbil(); break;
     case "gum": updateGum(); break;
     case "sanc": updateSanctuary(); break;
     case "fic": updateFic(); break;
