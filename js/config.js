@@ -1,0 +1,60 @@
+"use strict";
+// ============================================================
+//  ISOPOD EMPIRE — config & tuning knobs. Edit freely.
+// ============================================================
+
+// The word Lorelai receives at the very end (the key to the real-life puzzle).
+// Stored base64-encoded so it isn't readable at a glance in the page source.
+// To change it: in a browser console run  btoa("YOURWORD")  and paste the result here.
+// (Placeholder word: "PILLBUG")
+const KEY_WORD_B64 = "UElMTEJVRw==";
+
+// Shown on the title screen and the final reveal.
+const DEDICATION = "For Lorelai";
+const FINAL_MESSAGE =
+  "You did it. Every isopod, every binturong, every stick of gum — all of it was leading here. " +
+  "Your key is below. You know what to do with it.";
+
+const SAVE_KEY = "isopod-empire-save-v1";
+const SAVE_MS = 5000;
+
+// ---- Prestige tuning ----
+const EYE_DIV = 1e9;            // Black Parade: gain = floor(EYE_K * sqrt(runIso / EYE_DIV)); needs gain >= 1
+const EYE_K = 10;
+const EYE_PER = 0.1;            // each Eyeliner earned this epoch = +10% production
+const KJ_DIV = 50;              // Danger Days: gain = floor(KJ_K * sqrt(eyeEarned / KJ_DIV))
+const KJ_K = 1.5;
+const KJ_PER = 1.0;             // each Killjoy = +100% production
+const MASTERY_MULT = 3;         // each completed mission mastery = x3 production (permanent)
+
+// ---- Mission goals ----
+const MANDO_GOAL = 12000;       // lifetime Beskar earned in a single run to master the Bounty Hunt
+const VOID_PARTS = 6;           // Prime parts to collect to master the Void Run
+
+// ---- The Final Upgrade ----
+const FINAL_COST = 1e25;        // isopods (in one run, after Danger Days). ~1h of maxed-out AFK, tune to taste.
+
+// ---- Offline progress ----
+const OFFLINE_BASE_EFF = 0.5;   // fraction of normal speed while the tab is closed
+const OFFLINE_BASE_CAP_H = 8;   // hours of offline time counted (upgrades raise this)
+
+// ---- Economy ----
+const COST_GROWTH = 1.15;
+const GEN_MILESTONES = [10, 25, 50, 75, 100, 125, 150, 200, 250, 300, 400, 500, 600, 700, 800, 1000]; // each x2
+
+// ---- Fanfic Archive ----
+const FIC_UNLOCK = 1e6;         // lifetime Isopods before the Archive appears
+const FIC_BASE_COST = 60;       // Words for the first fic; each later fic costs FIC_GROWTH x more
+const FIC_GROWTH = 1.35;
+const FIC_PER = 0.05;           // each fic of a fandom = +5% to that fandom's bonus
+const FIC_KUDOS_PER = 0.01;     // Kudos/sec per published fic
+// Reading sessions cost Bookmarks: a rare drop from the "New Chapter Alert" mini-event.
+// The alert appears at a random time between BM_INTERVAL[0] and BM_INTERVAL[1] seconds of ACTIVE play
+// (offline / skipped time never earns them), and the bubble only stays for BM_WINDOW seconds.
+const BM_INTERVAL = [480, 900];
+const BM_WINDOW = 10;
+const FIC_READ = [
+  { hours: 0.25, cost: 1 },
+  { hours: 1, cost: 3 },
+  { hours: 4, cost: 8 },
+];

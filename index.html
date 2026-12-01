@@ -3,53 +3,38 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Star Collector</title>
+  <title>Isopod Empire</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="snow" aria-hidden="true"></div>
+  <div id="toasts" aria-live="polite"></div>
 
-  <main class="game">
-    <h1>Star Collector</h1>
-
-    <section class="counter">
-      <span id="stars">0</span>
-      <span class="label">Stars</span>
-      <span class="rates">
-        <span><span id="per-sec">0</span> Stars/sec</span>
-        <span>+<span id="per-click">1</span> per click</span>
-      </span>
-    </section>
-
-    <section class="milestone">
-      <div class="milestone-head">
-        <span id="milestone-name"></span>
-        <span id="milestone-text"></span>
+  <header class="top">
+    <div class="title-row">
+      <div>
+        <h1>Isopod Empire</h1>
+        <div class="dedication" id="dedication"></div>
       </div>
-      <div id="milestone-bar" class="bar" role="progressbar" aria-label="Next milestone" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-        <div id="milestone-fill" class="bar-fill"></div>
-      </div>
-    </section>
+      <button id="mute" class="icon-btn" aria-label="Toggle sound">🔊</button>
+    </div>
+    <div class="key-row" aria-label="Key word progress">
+      <span class="key-label">KEY</span>
+      <span id="letters" class="letters"></span>
+    </div>
+    <div id="currencies" class="currencies"></div>
+  </header>
 
-    <button id="star-button" class="star-button" aria-label="Collect a star">★</button>
+  <nav id="tabs" class="tabs"></nav>
+  <main id="panels"></main>
 
-    <section class="upgrades">
-      <h2>Upgrades</h2>
-      <button id="better-click" class="upgrade">
-        <span class="upgrade-name">Better Click</span>
-        <span class="upgrade-desc">+1 Star per click · owned <span id="better-click-owned">0</span></span>
-        <span class="upgrade-cost">Cost: <span id="better-click-cost">10</span> ★</span>
-      </button>
-      <button id="elf-helper" class="upgrade">
-        <span class="upgrade-name">Elf Helper</span>
-        <span class="upgrade-desc">+1 Star per sec · owned <span id="elf-helper-owned">0</span></span>
-        <span class="upgrade-cost">Cost: <span id="elf-helper-cost">50</span> ★</span>
-      </button>
-    </section>
+  <footer class="ticker-wrap"><div id="ticker" class="ticker"></div></footer>
 
-    <button id="reset" class="reset">Reset</button>
-  </main>
-
-  <script src="game.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/ui.js"></script>
+  <script>document.getElementById("dedication").textContent = DEDICATION;</script>
+  <script src="js/main.js"></script>
 </body>
 </html>

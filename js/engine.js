@@ -1,0 +1,600 @@
+"use strict";
+// ============================================================
+//  ISOPOD EMPIRE — engine. No DOM in here: state, math, actions.
+//  The UI registers callbacks on `hooks` and redraws via render().
+// ============================================================
+
+const hooks = {
+  sfx: () => {}, story: () => {}, toast: () => {}, achievement: () => {},
+  milestone: () => {}, final: () => {}, floatText: () => {},
+};
+
+// ---------- Formatting ----------
+const SUFFIXES = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc"];
+function fmt(n, decimals) {
+  if (!isFinite(n)) return n > 0 ? "∞" : "0";
+  if (n < 0) return "-" + fmt(-n, decimals);
+  if (n < 1000) {
+    if (decimals && !Number.isInteger(n)) return n < 10 ? n.toFixed(2) : n.toFixed(1);
+    return String(Math.floor(n));
+  }
+  let tier = Math.floor(Math.log10(n) / 3);
+  if (tier >= SUFFIXES.length) {
+    const e = Math.floor(Math.log10(n));
+    return (n / Math.pow(10, e)).toFixed(2) + "e" + e;
+  }
+  let text = (n / Math.pow(1000, tier)).toFixed(2);
+  if (parseFloat(text) >= 1000) { tier++; text = (n / Math.pow(1000, tier)).toFixed(2); }
+  return text + SUFFIXES[tier];
+}
+function fmtTime(sec) {
+  if (!isFinite(sec)) return "never";
+  sec = Math.max(0, Math.round(sec));
+  if (sec < 60) return sec + "s";
+  if (sec < 3600) return Math.floor(sec / 60) + "m " + (sec % 60) + "s";
+  if (sec < 86400) return Math.floor(sec / 3600) + "h " + Math.floor((sec % 3600) / 60) + "m";
+  return Math.floor(sec / 86400) + "d " + Math.floor((sec % 86400) / 3600) + "h";
+}
+
+// ---------- State ----------
+function freshMando() { return { beskar: 0, total: 0, jobs: [], lastBid: null }; }
+function freshFic() { return { words: 0, kudos: 0, bookmarks: 0, bmNext: 0, total: 0, reads: 0, fics: { mcr: 0, mando: 0, warframe: 0, bint: 0, iso: 0 }, order: [] }; }
+function freshVoid() { return { traces: 0, ducats: 0, total: 0, parts: Array(VOID_PARTS).fill(0), cracked: 0, cd: 0, last: null }; }
+
+function newGame() {
+  return {
+    v: 1, clock: 0,
+    iso: 0, runIso: 0, lifeIso: 0,
+    gens: Array(GENS.length).fill(0),
+    gum: 0, factories: 0,
+    musk: 0, binturongs: 0,
+    eyeliner: 0, eyeEarned: 0, parades: 0,
+    killjoys: 0, kjEarned: 0, dd: 0,
+    up: {},
+    mastered: { mando: false, void: false },
+    mission: { choice: null, mando: freshMando(), void: freshVoid() },
+    buffs: [], sugarUntil: 0,
+    ev: { next: 40, cur: null },
+    ms: {}, ach: {}, storySeen: {}, log: [],
+    fic: freshFic(),
+    finalBought: false,
+    autoAcc: 0,
+    settings: { muted: false, vol: 0.5 },
+    stats: { clicks: 0, events: 0, rushes: 0, bounties: 0, relics: 0, totalParades: 0 },
+    savedAt: Date.now(), created: Date.now(),
+  };
+}
+
+let game = newGame();
+let fx = null;
+let msMult = [];      // cached per-generator milestone multipliers
+let silent = false;   // true while fast-forwarding (offline / warp): no sound effects
+const sfx = name => { if (!silent) hooks.sfx(name); };
+
+function genMsMult(n) {
+  let c = 0;
+  for (const m of GEN_MILESTONES) { if (n >= m) c++; else break; }
+  return Math.pow(2, c);
+}
+function refreshMs() { msMult = game.gens.map(genMsMult); }
+
+function computeFx(g) {
+  const f = {
+    global: 1, click: 1, clickProd: 0.03, gumRate: 1, sugarMult: 3, sugarDur: 30, autoSugar: false,
+    muskRate: 1, muskPower: 1, offEff: OFFLINE_BASE_EFF, offCap: OFFLINE_BASE_CAP_H, autoBuy: false,
+    eventRate: 1, eventPower: 1, startIso: 0, eyeGain: 1, kjGain: 1, both: false, lowgens: 1, highgens: 1,
+    bSlots: 1, bReward: 1, bSuccess: 0, bAuto: false, vRate: 1, vAuto: false, vRadiant: false, vDucat: 1,
+    wordRate: 1, kudosRate: 1, readEff: 0.5, bmRate: 1,
+  };
+  for (let i = 0; i < GENS.length; i++) f["gen" + i] = 1;
+  for (const id in g.up) {
+    const u = UP_BY_ID[id];
+    if (!u) continue;
+    for (const [k, op, v] of u.fx) {
+      if (op === "x") f[k] *= v; else if (op === "+") f[k] += v; else f[k] = true;
+    }
+  }
+  f.offEff = Math.min(1, f.offEff);
+  f.readEff = Math.min(1, f.readEff);
+  return f;
+}
+function refreshFx() { fx = computeFx(game); refreshMs(); }
+
+// ---------- Derived values ----------
+const eyeMult = () => 1 + EYE_PER * game.eyeEarned;
+const kjMult = () => 1 + KJ_PER * game.kjEarned;
+const masteryMult = () => Math.pow(MASTERY_MULT, (game.mastered.mando ? 1 : 0) + (game.mastered.void ? 1 : 0));
+const muskMult = () => 1 + 0.1 * Math.sqrt(game.musk) * fx.muskPower;
+const partsHeld = () => game.mission.void.parts.reduce((a, b) => a + b, 0);
+const partsMult = () => Math.pow(1.3, partsHeld());
+const sugarActive = () => game.clock < game.sugarUntil;
+function buffMult() { let m = 1; for (const b of game.buffs) m *= b.x; return m; }
+const ficOn = () => game.lifeIso >= FIC_UNLOCK || game.fic.total > 0;
+const ficBonus = id => 1 + FIC_PER * game.fic.fics[id];
+const masteredCount = () => (game.mastered.mando ? 1 : 0) + (game.mastered.void ? 1 : 0);
+const globalMult = () => fx.global * eyeMult() * kjMult() * masteryMult() * muskMult() * partsMult() * ficBonus("iso");
+const prodMult = () => globalMult() * (sugarActive() ? fx.sugarMult : 1) * buffMult();
+
+function genRate(i) {
+  return GENS[i].base * msMult[i] * fx["gen" + i] * (i < 8 ? fx.lowgens : fx.highgens);
+}
+function isoPerSec() {
+  let s = 0;
+  for (let i = 0; i < GENS.length; i++) if (game.gens[i]) s += game.gens[i] * genRate(i);
+  return s * prodMult();
+}
+const clickValue = () => (1 + isoPerSec() * fx.clickProd) * fx.click;
+const gumPerSec = () => game.factories * fx.gumRate;
+const muskPerSec = () => game.binturongs * 0.1 * fx.muskRate * ficBonus("bint");
+const sugarCost = () => Math.max(10, 20 * gumPerSec());
+const voidRate = () => VOID_BASE_RATE * fx.vRate * ficBonus("warframe");
+const relicCost = () => (fx.vRadiant ? RELIC_COST_RADIANT : RELIC_COST);
+const bountySlots = () => fx.bSlots;
+const bountyChance = b => Math.min(0.99, b.chance + fx.bSuccess);
+const bountyReward = b => b.reward * fx.bReward * ficBonus("mando");
+
+// ---------- Costs ----------
+function geoCost(c0, r, owned, n) { return c0 * Math.pow(r, owned) * (Math.pow(r, n) - 1) / (r - 1); }
+function geoMax(c0, r, owned, budget) {
+  const first = c0 * Math.pow(r, owned);
+  if (budget < first) return 0;
+  return Math.floor(Math.log(1 + budget * (r - 1) / first) / Math.log(r));
+}
+const FACTORY = { c0: 5000, r: 1.2 };
+const BINTURONG = { c0: 500, r: 1.35 };
+const genCost = (i, n = 1) => geoCost(GENS[i].cost, COST_GROWTH, game.gens[i], n);
+
+function getCur(cur) {
+  switch (cur) {
+    case "iso": return game.iso; case "gum": return game.gum; case "musk": return game.musk;
+    case "eye": return game.eyeliner; case "kj": return game.killjoys; case "kudos": return game.fic.kudos;
+    case "beskar": return game.mission.mando.beskar; case "ducats": return game.mission.void.ducats;
+  }
+  return 0;
+}
+function spendCur(cur, amt) {
+  switch (cur) {
+    case "iso": game.iso -= amt; break; case "gum": game.gum -= amt; break; case "musk": game.musk -= amt; break;
+    case "eye": game.eyeliner -= amt; break; case "kj": game.killjoys -= amt; break; case "kudos": game.fic.kudos -= amt; break;
+    case "beskar": game.mission.mando.beskar -= amt; break; case "ducats": game.mission.void.ducats -= amt; break;
+  }
+}
+const CUR_NAMES = { iso: "Isopods", gum: "Gum", musk: "Musk", eye: "Eyeliner", kj: "Killjoys", kudos: "Kudos", beskar: "Beskar", ducats: "Ducats" };
+
+// ---------- Income ----------
+function addIso(x) { game.iso += x; game.runIso += x; game.lifeIso += x; }
+
+// ---------- Actions ----------
+function scoop() {
+  const v = clickValue();
+  addIso(v);
+  game.stats.clicks++;
+  return v;
+}
+
+// Buys up to `qty` (a number or "max"), limited by what you can afford. Returns how many were bought.
+function buyCount(qty, afford) { return qty === "max" ? afford : Math.min(qty, afford); }
+function buyGen(i, qty) {
+  const n = buyCount(qty, geoMax(GENS[i].cost, COST_GROWTH, game.gens[i], game.iso));
+  if (n < 1) return 0;
+  game.iso -= genCost(i, n);
+  game.gens[i] += n;
+  msMult[i] = genMsMult(game.gens[i]);
+  return n;
+}
+function buyFactory(qty) {
+  const n = buyCount(qty, geoMax(FACTORY.c0, FACTORY.r, game.factories, game.iso));
+  if (n < 1) return 0;
+  game.iso -= geoCost(FACTORY.c0, FACTORY.r, game.factories, n);
+  game.factories += n;
+  return n;
+}
+function buyBinturong(qty) {
+  const n = buyCount(qty, geoMax(BINTURONG.c0, BINTURONG.r, game.binturongs, game.gum));
+  if (n < 1) return 0;
+  game.gum -= geoCost(BINTURONG.c0, BINTURONG.r, game.binturongs, n);
+  game.binturongs += n;
+  return n;
+}
+const factoryCost = () => geoCost(FACTORY.c0, FACTORY.r, game.factories, 1);
+const binturongCost = () => geoCost(BINTURONG.c0, BINTURONG.r, game.binturongs, 1);
+
+function canBuyUpgrade(u) { return !game.up[u.id] && u.req(game) && getCur(u.cur) >= u.cost; }
+function buyUpgrade(id) {
+  const u = UP_BY_ID[id];
+  if (!u || !canBuyUpgrade(u)) return false;
+  spendCur(u.cur, u.cost);
+  game.up[id] = true;
+  refreshFx();
+  return true;
+}
+
+function startSugarRush() {
+  const cost = sugarCost();
+  if (sugarActive() || game.gum < cost || game.factories < 1) return false;
+  game.gum -= cost;
+  game.sugarUntil = game.clock + fx.sugarDur;
+  game.stats.rushes++;
+  return true;
+}
+
+// ---------- Missions ----------
+function chooseMission(c) {
+  if (game.mission.choice || game.stats.totalParades < 1) return false;
+  game.mission.choice = fx.both ? "both" : c;
+  return true;
+}
+const mandoActive = () => game.mission.choice === "mando" || game.mission.choice === "both";
+const voidActive = () => game.mission.choice === "void" || game.mission.choice === "both";
+
+function startBounty(bid) {
+  const m = game.mission.mando;
+  if (!mandoActive() || m.jobs.length >= bountySlots()) return false;
+  const b = BOUNTIES.find(x => x.id === bid);
+  if (!b) return false;
+  m.jobs.push({ bid, left: b.dur, ok: Math.random() < bountyChance(b) });
+  m.lastBid = bid;
+  return true;
+}
+function completeJob(job) {
+  const b = BOUNTIES.find(x => x.id === job.bid);
+  const m = game.mission.mando;
+  game.stats.bounties++;
+  if (job.ok) {
+    const r = bountyReward(b);
+    m.beskar += r; m.total += r;
+    sfx("bounty");
+  } else {
+    sfx("fail");
+  }
+  return job.ok;
+}
+function tickMando(dt) {
+  const m = game.mission.mando;
+  for (let i = m.jobs.length - 1; i >= 0; i--) {
+    const job = m.jobs[i];
+    job.left -= dt;
+    if (job.left <= 0) { m.jobs.splice(i, 1); completeJob(job); }
+  }
+  if (fx.bAuto && m.lastBid) while (m.jobs.length < bountySlots()) startBounty(m.lastBid);
+  if (m.total >= MANDO_GOAL) masterMission("mando");
+}
+
+function crackRelic() {
+  const v = game.mission.void;
+  const cost = relicCost();
+  if (!voidActive() || v.traces < cost) return false;
+  v.traces -= cost;
+  const odds = fx.vRadiant ? RELIC_ODDS.r : RELIC_ODDS.n;
+  const roll = Math.random();
+  const tier = roll < odds[0] ? 0 : roll < odds[0] + odds[1] ? 1 : 2;
+  let part = -1, dupe = false, ducats;
+  if (tier < 2) {
+    ducats = RELIC_DUCATS[tier] * fx.vDucat;
+  } else {
+    part = Math.floor(Math.random() * VOID_PARTS);
+    if (v.parts[part]) { dupe = true; ducats = RELIC_DUCATS[2] * fx.vDucat; }
+    else { v.parts[part] = 1; ducats = 0; }
+  }
+  v.ducats += ducats; v.total += ducats;
+  v.cracked++; game.stats.relics++;
+  v.last = { tier, part, dupe, ducats };
+  sfx(tier === 2 ? "rare" : "relic");
+  if (partsHeld() >= VOID_PARTS) masterMission("void");
+  return true;
+}
+function tickVoid(dt) {
+  const v = game.mission.void;
+  v.traces += voidRate() * dt;
+  if (fx.vAuto) {
+    v.cd -= dt;
+    if (v.cd <= 0 && v.traces >= relicCost()) { crackRelic(); v.cd = 1; }
+  }
+}
+
+function masterMission(which) {
+  if (game.mastered[which]) return;
+  game.mastered[which] = true;
+  sfx("level");
+  hooks.toast(`${which === "mando" ? "Bounty Hunt" : "Void Run"} mastered! Production x${MASTERY_MULT} forever.`);
+  story(game.mastered.mando && game.mastered.void ? "mastery2" : "mastery1");
+}
+
+// ---------- Fanfic Archive ----------
+// Words come from writing: binturongs inspire (+10% each), Sugar Rush doubles, mission mastery adds +50% each.
+const wordsPerSec = () => (1 + 0.1 * game.binturongs) * (sugarActive() ? 2 : 1) * fx.wordRate * (1 + 0.5 * masteredCount());
+const kudosPerSec = () => game.fic.total * FIC_KUDOS_PER * fx.kudosRate;
+const ficCost = () => FIC_BASE_COST * Math.pow(FIC_GROWTH, game.fic.total);
+const writeValue = () => 5 + wordsPerSec() * 3;
+function writeParagraph() { const v = writeValue(); game.fic.words += v; return v; }
+function publishFic(id) {
+  const f = game.fic, cost = ficCost();
+  if (!FANDOMS.some(x => x.id === id) || f.words < cost) return false;
+  f.words -= cost; f.fics[id]++; f.total++;
+  f.order.push({ id, n: f.fics[id] }); if (f.order.length > 12) f.order.shift();
+  story("fic");
+  sfx("level");
+  return true;
+}
+// Reading fast-forwards game time. Returns a summary (same shape as offline progress) or null.
+function readFic(i) {
+  const o = FIC_READ[i];
+  if (!o || !ficOn() || game.fic.bookmarks < o.cost) return null;
+  game.fic.bookmarks -= o.cost;
+  game.fic.reads++;
+  const before = snapshot();
+  const counted = o.hours * 3600 * fx.readEff;
+  game.ev.cur = null;
+  advance(counted, true);
+  game.ev.next = game.clock + 30;
+  sfx("rush");
+  return summarize(before, o.hours * 3600, counted, false);
+}
+
+// ---------- Prestige ----------
+function eyelinerGain() {
+  if (game.runIso < EYE_DIV) return 0;
+  return Math.floor(EYE_K * Math.sqrt(game.runIso / EYE_DIV) * fx.eyeGain * ficBonus("mcr"));
+}
+function pendingKillJoys() {
+  if (!game.mastered.mando || !game.mastered.void) return 0;
+  return Math.floor(KJ_K * Math.sqrt((game.eyeEarned + eyelinerGain()) / KJ_DIV) * fx.kjGain);
+}
+
+const RUN_KINDS = { shop: 1, gum: 1, musk: 1, mando: 1, void: 1 };
+function resetRun() {
+  game.iso = 0; game.runIso = 0;
+  game.gens = Array(GENS.length).fill(0);
+  game.gum = 0; game.factories = 0; game.musk = 0; game.binturongs = 0;
+  game.sugarUntil = 0; game.buffs = []; game.autoAcc = 0;
+  game.ev = { next: game.clock + 40, cur: null };
+  for (const id in game.up) { const u = UP_BY_ID[id]; if (!u || RUN_KINDS[u.kind]) delete game.up[id]; }
+  game.mission.mando = freshMando(); game.mission.void = freshVoid();
+  game.mission.choice = null;
+  refreshFx();
+  if (fx.both) game.mission.choice = "both";
+  game.iso = fx.startIso;
+}
+
+function blackParade() {
+  const gain = eyelinerGain();
+  if (gain < 1) return false;
+  game.eyeliner += gain; game.eyeEarned += gain;
+  game.parades++; game.stats.totalParades++;
+  resetRun();
+  sfx("prestige");
+  story("bp1");
+  if (!game.mission.choice) story("mission");
+  return true;
+}
+function dangerDays() {
+  const gain = pendingKillJoys();
+  if (gain < 1) return false;
+  game.killjoys += gain; game.kjEarned += gain;
+  game.dd++;
+  game.eyeliner = 0; game.eyeEarned = 0; game.parades = 0;
+  game.fic = freshFic();
+  for (const id in game.up) { const u = UP_BY_ID[id]; if (u && (u.kind === "eye" || u.kind === "fic")) delete game.up[id]; }
+  resetRun();
+  sfx("prestige");
+  story("dd");
+  return true;
+}
+
+function buyFinal() {
+  if (game.dd < 1 || game.finalBought || game.iso < FINAL_COST) return false;
+  game.iso -= FINAL_COST;
+  game.finalBought = true;
+  story("win");
+  sfx("win");
+  hooks.final();
+  return true;
+}
+
+// ---------- Key word / teasers ----------
+function keyWord() {
+  try { return atob(KEY_WORD_B64).toUpperCase(); } catch (e) { return "?"; }
+}
+function revealOrder(L) {
+  // Deterministic shuffle so letters appear in a scrambled-but-stable order.
+  let s = 1337;
+  const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  const order = Array.from({ length: L }, (_, i) => i);
+  for (let i = L - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  return order;
+}
+function revealedLetters() {
+  const w = keyWord(), L = w.length, M = TEASER_MILESTONES.length;
+  const order = revealOrder(L);
+  const got = Object.keys(game.ms).length;
+  const out = Array(L).fill(null);
+  for (let k = 0; k < L; k++) {
+    if (game.finalBought || got >= Math.floor((k + 1) * M / L)) out[order[k]] = w[order[k]];
+  }
+  return out;
+}
+
+// ---------- Story / milestones / achievements ----------
+function story(key) {
+  if (game.storySeen[key]) return;
+  game.storySeen[key] = true;
+  if (STORY[key]) hooks.story(STORY[key]);
+}
+function checkProgress() {
+  if (game.factories >= 1) story("gum");
+  if (game.binturongs >= 1) story("binturong");
+  for (const m of TEASER_MILESTONES) {
+    if (!game.ms[m.id] && m.test(game)) {
+      game.ms[m.id] = true;
+      hooks.milestone(m);
+      sfx("level");
+      if (m.id === "m7") story("final50");
+    }
+  }
+  for (const a of ACHIEVEMENTS) {
+    if (!game.ach[a.id] && a.test(game)) { game.ach[a.id] = true; hooks.achievement(a); }
+  }
+}
+
+// ---------- Mini-events ----------
+function spawnEvent() {
+  // New Chapter Alerts run on their own (long) timer and are never part of the random pool.
+  const f = game.fic;
+  const bmDef = EVENT_TYPES.find(t => t.id === "bookmark");
+  if (bmDef.test(game)) {
+    if (!f.bmNext) f.bmNext = game.clock + (BM_INTERVAL[0] + Math.random() * (BM_INTERVAL[1] - BM_INTERVAL[0])) / fx.bmRate;
+    if (game.clock >= f.bmNext) {
+      f.bmNext = game.clock + (BM_INTERVAL[0] + Math.random() * (BM_INTERVAL[1] - BM_INTERVAL[0])) / fx.bmRate;
+      game.ev.cur = { type: "bookmark", until: game.clock + BM_WINDOW, x: 8 + Math.random() * 84, y: 18 + Math.random() * 62 };
+      game.ev.next = game.clock + 40;
+      sfx("event");
+      return;
+    }
+  }
+  const pool = EVENT_TYPES.filter(t => t.weight > 0 && t.test(game));
+  let total = pool.reduce((a, t) => a + t.weight, 0), r = Math.random() * total, pick = pool[0];
+  for (const t of pool) { r -= t.weight; if (r <= 0) { pick = t; break; } }
+  game.ev.cur = { type: pick.id, until: game.clock + 15, x: 8 + Math.random() * 84, y: 18 + Math.random() * 62 };
+  game.ev.next = game.clock + (50 + Math.random() * 70) / fx.eventRate;
+  sfx("event");
+}
+function catchEvent() {
+  const cur = game.ev.cur;
+  if (!cur) return null;
+  game.ev.cur = null;
+  game.stats.events++;
+  const p = fx.eventPower, ips = isoPerSec();
+  let msg = "";
+  switch (cur.type) {
+    case "wild": { const a = Math.max(ips * 30, 25) * p; addIso(a); msg = `A wild isopod brought +${fmt(a)} Isopods!`; break; }
+    case "popcorn": {
+      const a = Math.max(muskPerSec() * 60, 5) * p; game.musk += a;
+      game.buffs.push({ id: "popcorn", until: game.clock + 15, x: 3 });
+      msg = `Popcorn Cloud! +${fmt(a, true)} Musk and x3 production for 15s.`; break;
+    }
+    case "bubble": { const a = Math.max(gumPerSec() * 45, 20) * p; game.gum += a; msg = `Chaos Gum Bubble! +${fmt(a)} Gum.`; break; }
+    case "void": { const a = voidRate() * 90 * p; game.mission.void.traces += a; msg = `Void Fissure! +${fmt(a)} Void Traces.`; break; }
+    case "bookmark": { game.fic.bookmarks++; msg = "New chapter! +1 Bookmark. Time to read."; break; }
+    case "zoomies": {
+      game.buffs.push({ id: "zoomies", until: game.clock + 15 * Math.min(p, 2), x: 7 });
+      msg = "BINTURONG ZOOMIES! x7 production!"; break;
+    }
+  }
+  sfx("catch");
+  hooks.toast(msg);
+  return msg;
+}
+
+// ---------- Auto-buy (Famous Last Words path) ----------
+function autoBuyGens() {
+  let budget = game.iso * 0.25;
+  for (let i = GENS.length - 1; i >= 0; i--) {
+    const n = geoMax(GENS[i].cost, COST_GROWTH, game.gens[i], budget);
+    if (n >= 1) {
+      const c = genCost(i, n);
+      game.iso -= c; budget -= c; game.gens[i] += n; msMult[i] = genMsMult(game.gens[i]);
+    }
+  }
+}
+
+// ---------- Tick ----------
+function tick(dt, quiet) {
+  game.clock += dt;
+  if (game.buffs.length) game.buffs = game.buffs.filter(b => b.until > game.clock);
+
+  addIso(isoPerSec() * dt);
+  if (game.factories) game.gum += gumPerSec() * dt;
+  if (game.binturongs) game.musk += muskPerSec() * dt;
+  if (ficOn()) {
+    game.fic.words += wordsPerSec() * dt;
+    game.fic.kudos += kudosPerSec() * dt;
+  }
+  if (mandoActive()) tickMando(dt);
+  if (voidActive()) tickVoid(dt);
+
+  if (fx.autoSugar && !sugarActive() && game.gum >= sugarCost()) startSugarRush();
+
+  game.autoAcc += dt;
+  if (game.autoAcc >= 1) {
+    game.autoAcc = 0;
+    if (fx.autoBuy) autoBuyGens();
+    checkProgress();
+  }
+
+  if (!quiet) {
+    if (!game.ev.cur && game.clock >= game.ev.next) spawnEvent();
+    else if (game.ev.cur && game.clock >= game.ev.cur.until) game.ev.cur = null;
+  }
+}
+
+function advance(seconds, quiet) {
+  const step = seconds > 5 ? 1 : 0.1;
+  let rem = seconds;
+  silent = !!quiet;
+  try {
+    while (rem > 1e-9) { const s = Math.min(step, rem); tick(s, quiet); rem -= s; }
+  } finally { silent = false; }
+}
+
+// ---------- Offline progress ----------
+function snapshot() {
+  return { iso: game.runIso, gum: game.gum, musk: game.musk, beskar: game.mission.mando.total, ducats: game.mission.void.total, relics: game.stats.relics, bounties: game.stats.bounties, words: game.fic.words, kudos: game.fic.kudos };
+}
+function summarize(before, away, counted, capped) {
+  const after = snapshot();
+  const r = { away, counted, capped };
+  for (const k in after) r[k] = after[k] - before[k];
+  return r;
+}
+function applyOffline(awaySeconds) {
+  if (awaySeconds < 20) return null;
+  const counted = Math.min(awaySeconds, fx.offCap * 3600) * fx.offEff;
+  const before = snapshot();
+  game.ev.cur = null;
+  advance(counted, true);
+  game.ev.next = game.clock + 30;
+  return summarize(before, awaySeconds, counted, awaySeconds > fx.offCap * 3600);
+}
+
+// ---------- Save / load ----------
+function mergeInto(base, saved) {
+  for (const k in saved) {
+    if (saved[k] && typeof saved[k] === "object" && !Array.isArray(saved[k]) && base[k] && typeof base[k] === "object" && !Array.isArray(base[k])) mergeInto(base[k], saved[k]);
+    else base[k] = saved[k];
+  }
+  return base;
+}
+function serialize() { game.savedAt = Date.now(); return JSON.stringify(game); }
+function save() { try { localStorage.setItem(SAVE_KEY, serialize()); } catch (e) { /* storage unavailable */ } }
+function loadFromString(text) {
+  const saved = JSON.parse(text);
+  const g = mergeInto(newGame(), saved);
+  while (g.gens.length < GENS.length) g.gens.push(0);
+  while (g.mission.void.parts.length < VOID_PARTS) g.mission.void.parts.push(0);
+  game = g;
+  refreshFx();
+}
+function load() {
+  try {
+    const text = localStorage.getItem(SAVE_KEY);
+    if (!text) return false;
+    loadFromString(text);
+    return true;
+  } catch (e) { return false; }
+}
+function hardReset() {
+  try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ }
+  game = newGame();
+  refreshFx();
+}
+
+refreshFx();
+
+// ---------- Debug helpers (open the browser console) ----------
+//   dbg.warp(3600)          fast-forward one hour of game time
+//   dbg.give("iso", 1e12)   cheat currencies: iso gum musk eye kj beskar ducats
+const dbg = {
+  warp(sec) { advance(sec, true); render(); },
+  give(cur, n) { if (cur === "iso") addIso(n); else spendCur(cur, -n); render(); },
+  state: () => game,
+};
