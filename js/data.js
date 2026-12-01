@@ -97,7 +97,7 @@ U("auto2", "room", "Caffeinated Scooper", "Auto-scooping +10/s (20/s total)", "i
 
 // -- Gum --
 const gumUnlocked = g => g.factories >= 1;
-U("gum1", "gum", "Cinnamon Flavor", "Gum production x2", "gum", 100, [["gumRate", "x", 2]], gumUnlocked);
+U("gum1", "gum", "Cotton Candy Flavor", "Gum production x2", "gum", 100, [["gumRate", "x", 2]], gumUnlocked);
 U("gum2", "gum", "Spearmint Flavor", "Gum production x2", "gum", 1500, [["gumRate", "x", 2]], gumUnlocked);
 U("gum3", "gum", "Bubblegum Flavor", "Gum production x2", "gum", 2e4, [["gumRate", "x", 2]], gumUnlocked);
 U("gum4", "gum", "Sour Patch Gum (Illegal)", "Gum production x3", "gum", 3e5, [["gumRate", "x", 3]], gumUnlocked);
@@ -132,6 +132,8 @@ U("man_r2", "mando", "Guild Reputation", "Bounty rewards x2", "beskar", 1500, [[
 U("man_c2", "mando", "Jetpack Insurance", "+10% bounty success chance", "beskar", 2000, [["bSuccess", "+", 0.1]], mandoOn);
 U("man_s3", "mando", "A Fourth Squad", "+1 bounty slot", "beskar", 3500, [["bSlots", "+", 1]], mandoOn);
 U("man_g2", "mando", "This Is The Way", "ALL production x3", "beskar", 5000, [["global", "x", 3]], mandoOn);
+U("man_speed", "mando", "Faster Ships", "Bounties finish 25% sooner", "beskar", 600, [["bSpeed", "x", 0.75]], mandoOn);
+U("man_fail", "mando", "Insurance Policy", "Failed bounties still pay 25% of the reward", "beskar", 1800, [["bFail", "+", 0.25]], mandoOn);
 
 // -- Void Run: crates (Ducats) --
 const voidOn = g => g.mission.choice === "void" || g.mission.choice === "both";
@@ -145,6 +147,10 @@ U("void_r3", "void", "Big Dust Haul", "Void Dust income x3", "ducats", 2500, [["
 U("void_d2", "void", "Trader's Discount", "Ducat drops x2", "ducats", 5000, [["vDucat", "x", 2]], voidOn);
 U("void_r4", "void", "Pirate Plunder", "Void Dust income x3", "ducats", 12000, [["vRate", "x", 3]], voidOn);
 U("void_g2", "void", "Void Amp", "ALL production x3", "ducats", 20000, [["global", "x", 3]], voidOn);
+U("void_luck", "void", "Lucky Charm", "Crates drop frame parts 10% more often", "ducats", 200, [["vLuck", "+", 0.1]], voidOn);
+U("void_cheap", "void", "Bulk Crates", "Crates cost half as much Dust", "ducats", 450, [["vCost", "x", 0.5]], voidOn);
+U("void_nodupe", "void", "No Repeats", "Frame part drops are always one you don't have yet", "ducats", 700, [["vNoDupe", "b", 1]], voidOn);
+U("void_pity", "void", "Guaranteed Find", "Every 10th crate is guaranteed to hold a frame part", "ducats", 1500, [["vPity", "+", 10]], voidOn);
 
 // -- Autobuyers (kind "auto": bought with Eyeliner, never reset). Each rebuys its tab after every reset. --
 const afterParade = g => g.stats.totalParades >= 1;

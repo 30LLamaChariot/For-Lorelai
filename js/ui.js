@@ -471,7 +471,7 @@ function updateMissions() {
     ui.mandoFill.style.width = Math.min(100, (m.total / MANDO_GOAL) * 100) + "%";
     BOUNTIES.forEach((b, i) => {
       const btn = ui.bountyBtns[i];
-      setText(btn, `${b.name} — ${b.dur}s · ${Math.round(bountyChance(b) * 100)}% success · ${fmt(bountyReward(b), true)} Beskar`);
+      setText(btn, `${b.name} — ${Math.round(b.dur * fx.bSpeed)}s · ${Math.round(bountyChance(b) * 100)}% success · ${fmt(bountyReward(b), true)} Beskar`);
       setDisabled(btn, m.jobs.length >= bountySlots());
     });
     ui.jobRows.forEach((row, i) => {
@@ -480,13 +480,13 @@ function updateMissions() {
       if (job) {
         const b = BOUNTIES.find(x => x.id === job.bid);
         setText(row._l, b.name);
-        row._f.style.width = Math.min(100, (1 - job.left / b.dur) * 100) + "%";
+        row._f.style.width = Math.min(100, (1 - job.left / (job.dur || b.dur)) * 100) + "%";
       }
     });
   }
   if (voidActive()) {
     const v = game.mission.void;
-    setText(ui.voidInfo, `Void Dust: ${fmt(v.traces, true)} (+${fmt(voidRate(), true)}/s) · Ducats: ${fmt(v.ducats)} · Crates opened: ${fmt(v.cracked)} · Frame parts: ${partsHeld()}/${VOID_PARTS}${game.mastered.void ? " · MASTERED ✓" : ""}`);
+    setText(ui.voidInfo, `Void Dust: ${fmt(v.traces, true)} (+${fmt(voidRate(), true)}/s) · Ducats: ${fmt(v.ducats)} · Crates opened: ${fmt(v.cracked)} · Frame parts: ${partsHeld()}/${VOID_PARTS}${fx.vPity && partsHeld() < VOID_PARTS ? ` · guaranteed find in ${Math.max(0, fx.vPity - v.since)} crates` : ""}${game.mastered.void ? " · MASTERED ✓" : ""}`);
     setText(ui.crackBtn, `Open a ${fx.vRadiant ? "better " : ""}crate (${relicCost()} Dust)`);
     setDisabled(ui.crackBtn, v.traces < relicCost());
     const l = v.last;
@@ -501,7 +501,6 @@ function updateMissions() {
 function buildParade() {
   const p = h("section", "panel");
   p.append(h("h2", null, "The Black Parade"));
-  p.append(h("p", "muted", "You used to march. Nobody leads a parade like someone who has actually done it: you set the tempo, and every tiny leg falls in behind you."));
   ui.paradeInfo = h("div", "card");
   ui.paradeBtn = h("button", "big-btn", "Lead the Black Parade");
   ui.paradeBtn.addEventListener("click", () => {

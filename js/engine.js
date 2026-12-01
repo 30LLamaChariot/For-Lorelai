@@ -39,7 +39,7 @@ function fmtTime(sec) {
 // ---------- State ----------
 function freshMando() { return { beskar: 0, total: 0, jobs: [], lastBid: null }; }
 function freshFic() { return { words: 0, kudos: 0, bookmarks: 0, bmNext: 0, total: 0, reads: 0, fics: { mcr: 0, gerard: 0, mikey: 0, frank: 0, ray: 0, bob: 0, mando: 0, spidey: 0 }, order: [] }; }
-function freshVoid() { return { traces: 0, ducats: 0, total: 0, parts: Array(VOID_PARTS).fill(0), cracked: 0, cd: 0, last: null }; }
+function freshVoid() { return { traces: 0, ducats: 0, total: 0, parts: Array(VOID_PARTS).fill(0), cracked: 0, since: 0, cd: 0, last: null }; }
 
 function newGame() {
   return {
@@ -88,7 +88,7 @@ function computeFx(g) {
     global: 1, click: 1, clickProd: 0.03, gumRate: 1, sugarMult: 3, sugarDur: 30, autoSugar: false,
     muskRate: 1, muskPower: 1, offEff: OFFLINE_BASE_EFF, offCap: OFFLINE_BASE_CAP_H, autoBuy: false,
     eventRate: 1, eventPower: 1, startIso: 0, eyeGain: 1, kjGain: 1, both: false, lowgens: 1, highgens: 1,
-    bSlots: 1, bReward: 1, bSuccess: 0, bAuto: false, vRate: 1, vAuto: false, vRadiant: false, vDucat: 1,
+    bSlots: 1, bReward: 1, bSuccess: 0, bAuto: false, vRate: 1, vAuto: false, vRadiant: false, vDucat: 1, vLuck: 0, vCost: 1, vNoDupe: false, vPity: 0, bSpeed: 1, bFail: 0,
     wordRate: 1, kudosRate: 1, readEff: 0.5, bmRate: 1, autoClick: 0, aGens: false, aShop: false, aGum: false, aSanc: false, autoBig: false,
   };
   for (let i = 0; i < GENS.length; i++) f["gen" + i] = 1;
@@ -161,7 +161,7 @@ const gumPerSec = () => game.factories * fx.gumRate * ficBonus("mikey");
 const muskPerSec = () => game.binturongs * 0.1 * fx.muskRate * ficBonus("ray");
 const sugarCost = () => Math.max(10, 20 * gumPerSec());
 const voidRate = () => VOID_BASE_RATE * fx.vRate * ficBonus("bob");
-const relicCost = () => (fx.vRadiant ? RELIC_COST_RADIANT : RELIC_COST);
+const relicCost = () => Math.max(1, Math.round((fx.vRadiant ? RELIC_COST_RADIANT : RELIC_COST) * fx.vCost));
 const bountySlots = () => fx.bSlots;
 const bountyChance = b => Math.min(0.99, b.chance + fx.bSuccess);
 const bountyReward = b => b.reward * fx.bReward * ficBonus("mando");
@@ -296,7 +296,8 @@ function startBounty(bid) {
   if (!mandoActive() || m.jobs.length >= bountySlots()) return false;
   const b = BOUNTIES.find(x => x.id === bid);
   if (!b) return false;
-  m.jobs.push({ bid, left: b.dur, ok: Math.random() < bountyChance(b) });
+  const d = b.dur * fx.bSpeed;
+  m.jobs.push({ bid, left: d, dur: d, ok: Math.random() < bountyChance(b) });
   m.lastBid = bid;
   return true;
 }
@@ -309,6 +310,7 @@ function completeJob(job) {
     m.beskar += r; m.total += r;
     sfx("bounty");
   } else {
+    if (fx.bFail > 0) { const r = bountyReward(b) * fx.bFail; m.beskar += r; m.total += r; }
     sfx("fail");
   }
   return job.ok;
@@ -329,14 +331,21 @@ function crackRelic() {
   const cost = relicCost();
   if (!voidActive() || v.traces < cost) return false;
   v.traces -= cost;
-  const odds = fx.vRadiant ? RELIC_ODDS.r : RELIC_ODDS.n;
+  const odds = (fx.vRadiant ? RELIC_ODDS.r : RELIC_ODDS.n).slice();
+  const shift = Math.min(fx.vLuck, odds[0]);
+  odds[0] -= shift; odds[2] += shift;
   const roll = Math.random();
-  const tier = roll < odds[0] ? 0 : roll < odds[0] + odds[1] ? 1 : 2;
+  let tier = roll < odds[0] ? 0 : roll < odds[0] + odds[1] ? 1 : 2;
+  v.since++;
+  if (fx.vPity > 0 && v.since >= fx.vPity && partsHeld() < VOID_PARTS) tier = 2;
   let part = -1, dupe = false, ducats;
   if (tier < 2) {
     ducats = RELIC_DUCATS[tier] * fx.vDucat;
   } else {
-    part = Math.floor(Math.random() * VOID_PARTS);
+    v.since = 0;
+    const missing = [];
+    for (let k = 0; k < VOID_PARTS; k++) if (!v.parts[k]) missing.push(k);
+    part = fx.vNoDupe && missing.length ? missing[Math.floor(Math.random() * missing.length)] : Math.floor(Math.random() * VOID_PARTS);
     if (v.parts[part]) { dupe = true; ducats = RELIC_DUCATS[2] * fx.vDucat; }
     else { v.parts[part] = 1; ducats = 0; }
   }
@@ -400,7 +409,7 @@ function readFic(i) {
 // ---------- Prestige ----------
 function eyelinerGain() {
   if (game.runIso < EYE_DIV) return 0;
-  return Math.floor(EYE_K * Math.sqrt(game.runIso / EYE_DIV) * fx.eyeGain * ficBonus("mcr"));
+  return Math.floor(EYE_K * Math.pow(game.runIso / EYE_DIV, EYE_POW) * fx.eyeGain * ficBonus("mcr"));
 }
 function pendingKillJoys() {
   if (!game.mastered.mando || !game.mastered.void) return 0;

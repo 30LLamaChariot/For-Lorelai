@@ -19,13 +19,14 @@ const SAVE_KEY = "isopod-empire-save-v1";
 const SAVE_MS = 5000;
 
 // ---- Prestige tuning ----
-const EYE_DIV = 1e9;            // Black Parade: gain = floor(EYE_K * sqrt(runIso / EYE_DIV)); needs gain >= 1
-const EYE_K = 3;               // 1e9 run Isopods -> 3 Eyeliner, 1e10 -> 9, 1e11 -> 30 (was 10 / 31 / 100)
+const EYE_DIV = 1e9;            // Black Parade: gain = floor(EYE_K * (runIso / EYE_DIV) ^ EYE_POW); needs gain >= 1
+const EYE_K = 2.5;             // 1e9 -> 2, 1e12 -> 25, 1e15 -> 250 run Isopods (a cube root, so huge runs barely pay more)
+const EYE_POW = 1 / 3;
 const EYE_PER = 0.1;            // each Eyeliner earned this epoch = +10% production
 const KJ_DIV = 30;              // Danger Days: gain = floor(KJ_K * sqrt(eyeEarned / KJ_DIV))
 const KJ_K = 1.5;
 const KJ_PER = 1.0;             // each Killjoy = +100% production
-const EYE_COST_MULT = 1;       // every Eyeliner-tree upgrade costs this many times its base cost
+const EYE_COST_MULT = 2;       // every Eyeliner-tree upgrade costs this many times its base cost
 const MASTERY_MULT = 3;         // each completed mission mastery = x3 production (permanent)
 
 // ---- Mission goals ----
