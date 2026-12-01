@@ -88,10 +88,59 @@ h2 {
   color: var(--text);
 }
 
-.per-click {
+.rates {
   margin-top: 0.25rem;
+  display: flex;
+  gap: 1rem;
   font-size: 0.9rem;
   color: var(--muted);
+}
+
+.milestone {
+  margin-bottom: 1.5rem;
+}
+
+.milestone-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-bottom: 0.3rem;
+}
+
+.bar {
+  height: 10px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, var(--red), var(--gold));
+}
+
+.upgrade + .upgrade {
+  margin-top: 0.6rem;
+}
+
+.reset {
+  margin-top: 1.5rem;
+  padding: 0.4rem 1rem;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.reset:hover {
+  color: var(--text);
+  border-color: var(--red);
 }
 
 .star-button {

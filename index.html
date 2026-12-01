@@ -15,7 +15,20 @@
     <section class="counter">
       <span id="stars">0</span>
       <span class="label">Stars</span>
-      <span class="per-click">+<span id="per-click">1</span> per click</span>
+      <span class="rates">
+        <span><span id="per-sec">0</span> Stars/sec</span>
+        <span>+<span id="per-click">1</span> per click</span>
+      </span>
+    </section>
+
+    <section class="milestone">
+      <div class="milestone-head">
+        <span id="milestone-name"></span>
+        <span id="milestone-text"></span>
+      </div>
+      <div id="milestone-bar" class="bar" role="progressbar" aria-label="Next milestone" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div id="milestone-fill" class="bar-fill"></div>
+      </div>
     </section>
 
     <button id="star-button" class="star-button" aria-label="Collect a star">★</button>
@@ -24,10 +37,17 @@
       <h2>Upgrades</h2>
       <button id="better-click" class="upgrade">
         <span class="upgrade-name">Better Click</span>
-        <span class="upgrade-desc">+1 Star per click</span>
+        <span class="upgrade-desc">+1 Star per click · owned <span id="better-click-owned">0</span></span>
         <span class="upgrade-cost">Cost: <span id="better-click-cost">10</span> ★</span>
       </button>
+      <button id="elf-helper" class="upgrade">
+        <span class="upgrade-name">Elf Helper</span>
+        <span class="upgrade-desc">+1 Star per sec · owned <span id="elf-helper-owned">0</span></span>
+        <span class="upgrade-cost">Cost: <span id="elf-helper-cost">50</span> ★</span>
+      </button>
     </section>
+
+    <button id="reset" class="reset">Reset</button>
   </main>
 
   <script src="game.js"></script>
