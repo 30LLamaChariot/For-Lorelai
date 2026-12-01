@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Star Collector</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="snow" aria-hidden="true"></div>
+
+  <main class="game">
+    <h1>Star Collector</h1>
+
+    <section class="counter">
+      <span id="stars">0</span>
+      <span class="label">Stars</span>
+      <span class="per-click">+<span id="per-click">1</span> per click</span>
+    </section>
+
+    <button id="star-button" class="star-button" aria-label="Collect a star">★</button>
+
+    <section class="upgrades">
+      <h2>Upgrades</h2>
+      <button id="better-click" class="upgrade">
+        <span class="upgrade-name">Better Click</span>
+        <span class="upgrade-desc">+1 Star per click</span>
+        <span class="upgrade-cost">Cost: <span id="better-click-cost">10</span> ★</span>
+      </button>
+    </section>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>

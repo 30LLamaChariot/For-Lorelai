@@ -1,0 +1,201 @@
+:root {
+  --bg: #0b1a14;
+  --bg-deep: #050d0a;
+  --panel: #12281f;
+  --border: #1f4a37;
+  --red: #c8283c;
+  --red-dark: #8e1626;
+  --gold: #f5c84c;
+  --text: #f3efe6;
+  --muted: #9fb8aa;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background: radial-gradient(ellipse at top, var(--bg) 0%, var(--bg-deep) 70%);
+  display: flex;
+  justify-content: center;
+  padding: 2rem 1rem;
+  overflow-x: hidden;
+}
+
+/* Gentle falling snow made from layered radial gradients */
+.snow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(2px 2px at 20px 30px, #fff8, transparent),
+    radial-gradient(2px 2px at 120px 80px, #fff6, transparent),
+    radial-gradient(1.5px 1.5px at 200px 150px, #fff7, transparent),
+    radial-gradient(2px 2px at 60px 190px, #fff5, transparent),
+    radial-gradient(1.5px 1.5px at 260px 40px, #fff6, transparent);
+  background-size: 300px 220px;
+  animation: snowfall 18s linear infinite;
+}
+
+@keyframes snowfall {
+  from { background-position: 0 0; }
+  to { background-position: 60px 440px; }
+}
+
+.game {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  text-align: center;
+}
+
+h1 {
+  margin: 0 0 1.5rem;
+  font-size: 2.2rem;
+  color: var(--gold);
+  text-shadow: 0 0 12px #f5c84c55;
+  letter-spacing: 0.03em;
+}
+
+h2 {
+  font-size: 1.1rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin: 0 0 0.75rem;
+}
+
+.counter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+#stars {
+  font-size: 3.5rem;
+  font-weight: 700;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.label {
+  font-size: 1.1rem;
+  color: var(--text);
+}
+
+.per-click {
+  margin-top: 0.25rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.star-button {
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  border: 6px solid var(--gold);
+  background: radial-gradient(circle at 35% 30%, var(--red) 0%, var(--red-dark) 80%);
+  color: var(--gold);
+  font-size: 6rem;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 0 30px #c8283c66, inset 0 -8px 20px #0004;
+  transition: transform 0.08s ease, box-shadow 0.2s ease;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.star-button:hover {
+  box-shadow: 0 0 45px #f5c84c66, inset 0 -8px 20px #0004;
+}
+
+.star-button:active {
+  transform: scale(0.94);
+}
+
+.star-button:focus-visible,
+.upgrade:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 4px;
+}
+
+.upgrades {
+  margin-top: 2rem;
+  padding: 1rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.upgrade {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    "name cost"
+    "desc cost";
+  gap: 0.2rem 1rem;
+  align-items: center;
+  text-align: left;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #0e2119;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.upgrade:hover:not(:disabled) {
+  background: #173a2b;
+  border-color: var(--gold);
+}
+
+.upgrade:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.upgrade-name {
+  grid-area: name;
+  font-weight: 600;
+}
+
+.upgrade-desc {
+  grid-area: desc;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.upgrade-cost {
+  grid-area: cost;
+  color: var(--gold);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Floating "+N" feedback when clicking */
+.float {
+  position: fixed;
+  pointer-events: none;
+  color: var(--gold);
+  font-weight: 700;
+  font-size: 1.3rem;
+  animation: float-up 0.8s ease-out forwards;
+}
+
+@keyframes float-up {
+  from { opacity: 1; transform: translate(-50%, 0); }
+  to { opacity: 0; transform: translate(-50%, -60px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snow { animation: none; }
+  .float { animation-duration: 0.01s; }
+}
