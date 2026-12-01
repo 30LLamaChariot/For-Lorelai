@@ -1,6 +1,6 @@
 "use strict";
 // ============================================================
-//  ISOPOD EMPIRE — engine. No DOM in here: state, math, actions.
+//  SO BUG EVEN — engine. No DOM in here: state, math, actions.
 //  The UI registers callbacks on `hooks` and redraws via render().
 // ============================================================
 
@@ -38,7 +38,7 @@ function fmtTime(sec) {
 
 // ---------- State ----------
 function freshMando() { return { beskar: 0, total: 0, jobs: [], lastBid: null }; }
-function freshFic() { return { words: 0, kudos: 0, bookmarks: 0, bmNext: 0, total: 0, reads: 0, fics: { mcr: 0, gerard: 0, mikey: 0, frank: 0, ray: 0, bob: 0, mando: 0, spidey: 0 }, order: [] }; }
+function freshFic() { return { words: 0, kudos: 0, bookmarks: 0, bmNext: 0, bmBought: 0, total: 0, reads: 0, fics: { mcr: 0, gerard: 0, mikey: 0, frank: 0, ray: 0, bob: 0, mando: 0, spidey: 0 }, order: [] }; }
 function freshVoid() { return { traces: 0, ducats: 0, total: 0, parts: Array(VOID_PARTS).fill(0), cracked: 0, since: 0, cd: 0, last: null }; }
 
 function newGame() {
@@ -61,6 +61,11 @@ function newGame() {
     mars: { fedUntil: 0, treats: 0, pets: 0 },
     tank: 0,
     heat: 0,
+    runStart: 0,
+    history: [],
+    gacha: { free: 0, nextFree: 0, opened: 0, shards: 0, owned: {}, pity: {} },
+    seen: { tutorial: false },
+    tabSeen: {},
     autoOn: { gens: true, shop: true, gum: true, sanc: true },
     abil: {},
     autoAcc: 0,
@@ -117,8 +122,58 @@ function buffMult() { let m = 1; for (const b of game.buffs) m *= b.x; return m;
 const ficOn = () => game.lifeIso >= FIC_UNLOCK || game.fic.total > 0;
 const ficBonus = id => 1 + FIC_PER * game.fic.fics[id];
 const masteredCount = () => (game.mastered.mando ? 1 : 0) + (game.mastered.void ? 1 : 0);
-const globalMult = () => fx.global * marsMult() * tankMult() * eyeMult() * kjMult() * masteryMult() * muskMult() * partsMult() * ficBonus("gerard");
+const globalMult = () => fx.global * gachaMult() * marsMult() * tankMult() * eyeMult() * kjMult() * masteryMult() * muskMult() * partsMult() * ficBonus("gerard");
 const prodMult = () => globalMult() * (sugarActive() ? fx.sugarMult : 1) * buffMult();
+
+// ---------- Blind Boxes ----------
+const gachaOn = () => game.lifeIso >= GACHA_UNLOCK || game.gacha.opened > 0;
+const gachaUnique = () => Object.keys(game.gacha.owned).filter(id => GACHA_FIGS[id] && game.gacha.owned[id] > 0).length;
+const seriesOwned = se => se.figs.filter(f => game.gacha.owned[f.id] > 0).length;
+const seriesDone = se => seriesOwned(se) === se.figs.length;
+const gachaMult = () => (1 + GACHA_FIG_BONUS * gachaUnique()) * Math.pow(GACHA_SERIES_BONUS, GACHA_SERIES.filter(seriesDone).length);
+const gachaCost = () => Math.max(GACHA_COST_MIN, isoPerSec() * 60 * GACHA_COST_MINUTES);
+function pityOf(sid) { const p = game.gacha.pity; if (!p[sid]) p[sid] = { r: 0, s: 0 }; return p[sid]; }
+// Open one box of a series. `free` uses a stored free box, otherwise pays Isopods. Returns the result or null.
+function openBox(sid, free) {
+  const se = GACHA_SERIES.find(x => x.id === sid), g = game.gacha;
+  if (!se || !gachaOn()) return null;
+  if (free) { if (g.free < 1) return null; g.free--; if (g.free < GACHA_FREE_CAP && g.nextFree <= game.clock) g.nextFree = game.clock + GACHA_FREE_SEC; }
+  else { const c = gachaCost(); if (game.iso < c) return null; game.iso -= c; }
+  const pt = pityOf(sid);
+  pt.r++; pt.s++;
+  const roll = Math.random();
+  let rar = roll < GACHA_ODDS.secret ? "s" : roll < GACHA_ODDS.secret + GACHA_ODDS.rare ? "r" : "c";
+  if (pt.s >= GACHA_PITY_S) rar = "s";
+  else if (pt.r >= GACHA_PITY_R && rar === "c") rar = "r";
+  if (rar !== "c") pt.r = 0;
+  if (rar === "s") pt.s = 0;
+  const pool = se.figs.filter(f => f.r === rar);
+  const fig = pool[Math.floor(Math.random() * pool.length)];
+  const isNew = !(g.owned[fig.id] > 0);
+  g.owned[fig.id] = (g.owned[fig.id] || 0) + 1;
+  const shards = isNew ? 0 : GACHA_SHARDS[rar];
+  g.shards += shards;
+  g.opened++;
+  sfx(rar === "s" ? "rare" : isNew ? "level" : "catch");
+  return { fig, isNew, shards, free };
+}
+function tradeShards(figId) {
+  const f = GACHA_FIGS[figId], g = game.gacha;
+  if (!f || g.owned[figId] > 0 || g.shards < GACHA_TRADE[f.r]) return false;
+  g.shards -= GACHA_TRADE[f.r];
+  g.owned[figId] = 1;
+  sfx("level");
+  return true;
+}
+function tickGacha() {
+  const g = game.gacha;
+  if (!gachaOn() || g.free >= GACHA_FREE_CAP) return;
+  if (g.nextFree <= game.clock) {
+    g.free++;
+    g.nextFree = game.clock + GACHA_FREE_SEC;
+    if (!silent) hooks.toast("🎁 A free blind box is ready!");
+  }
+}
 
 // ---------- Tiny Room: Mars & the fish tank ----------
 const marsFed = () => game.clock < game.mars.fedUntil;
@@ -377,14 +432,24 @@ function masterMission(which) {
 // Words come from writing: binturongs inspire (+10% each), Sugar Rush doubles, mission mastery adds +50% each.
 const wordsPerSec = () => (1 + 0.1 * game.binturongs) * (sugarActive() ? 2 : 1) * fx.wordRate * (1 + 0.5 * masteredCount());
 const kudosPerSec = () => game.fic.total * FIC_KUDOS_PER * fx.kudosRate;
-const ficCost = () => FIC_BASE_COST * Math.pow(FIC_GROWTH, game.fic.total);
+const ficCost = id => FIC_BASE_COST * Math.pow(FIC_GROWTH, game.fic.fics[id] || 0);
+const bmKudosCost = () => BM_KUDOS_BASE * Math.pow(BM_KUDOS_GROWTH, game.fic.bmBought);
+function buyBookmark() {
+  const f = game.fic, c = bmKudosCost();
+  if (!ficOn() || f.kudos < c) return false;
+  f.kudos -= c; f.bookmarks++; f.bmBought++;
+  sfx("buy");
+  return true;
+}
 const writeValue = () => 5 + wordsPerSec() * 3;
 // Hold-to-write: words flow while the button is held; holding builds "flow" (up to x3 after 6s). Called every frame by the main loop.
 const writeFlow = held => 1 + 2 * Math.min(1, held / 6);
 function writeHold(dt, held) { const v = writeValue() * 4 * writeFlow(held) * dt; game.fic.words += v; return v; }
 function publishFic(id) {
-  const f = game.fic, cost = ficCost();
-  if (!FANDOMS.some(x => x.id === id) || f.words < cost) return false;
+  const f = game.fic;
+  if (!FANDOMS.some(x => x.id === id)) return false;
+  const cost = ficCost(id);
+  if (f.words < cost) return false;
   f.words -= cost; f.fics[id]++; f.total++;
   f.order.push({ id, n: f.fics[id] }); if (f.order.length > 12) f.order.shift();
   story("fic");
@@ -426,14 +491,72 @@ function resetRun() {
   for (const id in game.up) { const u = UP_BY_ID[id]; if (!u || RUN_KINDS[u.kind]) delete game.up[id]; }
   game.mission.mando = freshMando(); game.mission.void = freshVoid();
   game.mission.choice = null;
+  game.tabSeen = {};
+  game.runStart = game.clock;
   refreshFx();
   if (fx.both) game.mission.choice = "both";
   game.iso = fx.startIso;
 }
 
+// ---------- Diagnostics ----------
+// Records how each reset went (for tuning): run length, Isopods earned, production, what you gained.
+function logReset(kind, gain) {
+  game.history.push({
+    kind, gain, runIso: game.runIso, runSec: Math.round(game.clock - game.runStart),
+    ips: isoPerSec(), mult: prodMult(), eyeEarnedBefore: game.eyeEarned, eyeUnspent: game.eyeliner,
+    gens: game.gens.reduce((a, b) => a + b, 0), at: Math.round(game.clock),
+  });
+  if (game.history.length > 60) game.history.shift();
+}
+const spentOn = kinds => UPGRADES.reduce((n, u) => n + (game.up[u.id] && kinds.includes(u.kind) ? u.cost : 0), 0);
+function diagReport() {
+  const L = [], f = x => fmt(x, true), n = (k, v) => L.push(k.padEnd(26) + v);
+  L.push(`=== ${GAME_NAME} diagnostics ===`);
+  n("Play clock", fmtTime(game.clock));
+  n("This run so far", fmtTime(game.clock - game.runStart));
+  n("Black Parades done", `${game.stats.totalParades} (this Danger Days epoch: ${game.parades})  Danger Days: ${game.dd}`);
+  L.push("");
+  L.push("-- Isopods --");
+  n("Isopods now", fmt(game.iso)); n("Run Isopods", fmt(game.runIso)); n("Lifetime Isopods", fmt(game.lifeIso));
+  n("Isopods per second", f(isoPerSec())); n("Per scoop (manual)", f(clickValue())); n("Per auto-scoop", f(autoClickValue()));
+  n("Auto-scoops per sec", autoRate()); n("Combo heat", `${Math.round(game.heat)}/${COMBO_MAX} (x${comboMult().toFixed(2)})`);
+  n("Generators owned", game.gens.map((c, i) => `${c}/${genCap(i)}`).join(" "));
+  L.push("");
+  L.push("-- Eyeliner --");
+  n("Gain if you Parade now", fmt(eyelinerGain()));
+  n("Eyeliner earned / unspent", `${fmt(game.eyeEarned)} / ${fmt(game.eyeliner)}`);
+  n("Spent on tree", fmt(spentOn(["eye"])) + `  (tree owned: ${UPGRADES.filter(u => u.kind === "eye" && game.up[u.id]).length}/${UPGRADES.filter(u => u.kind === "eye").length})`);
+  n("Spent on autobuyers", fmt(spentOn(["auto"])) + `  (owned: ${UPGRADES.filter(u => u.kind === "auto" && game.up[u.id]).map(u => u.id).join(",") || "none"})`);
+  n("Shop upgrades owned", `${UPGRADES.filter(u => u.kind === "shop" && game.up[u.id]).length}/${UPGRADES.filter(u => u.kind === "shop").length}`);
+  L.push("");
+  L.push("-- Multipliers (all production) --");
+  n("Total", "x" + f(prodMult()));
+  n("Upgrades (global)", "x" + f(fx.global)); n("Eyeliner", "x" + f(eyeMult())); n("Killjoys", "x" + f(kjMult()));
+  n("Mission mastery", "x" + f(masteryMult())); n("Musk", "x" + f(muskMult())); n("Frame parts", "x" + f(partsMult()));
+  n("Mars", "x" + f(marsMult())); n("Fish tank", "x" + f(tankMult())); n("Blind boxes", "x" + f(gachaMult()));
+  n("Gerard fics", "x" + f(ficBonus("gerard"))); n("Buffs (temporary)", "x" + f(buffMult()) + (sugarActive() ? `  Sugar Rush x${fx.sugarMult}` : ""));
+  n("Low / high generators", `x${f(fx.lowgens)} / x${f(fx.highgens)}`);
+  L.push("");
+  L.push("-- Other currencies --");
+  n("Gum", `${fmt(game.gum)} (+${f(gumPerSec())}/s), factories ${game.factories}`);
+  n("Musk", `${f(game.musk)} (+${f(muskPerSec())}/s), binturongs ${game.binturongs}`);
+  n("Beskar (run)", `${fmt(game.mission.mando.beskar)} / earned ${fmt(game.mission.mando.total)} of ${fmt(MANDO_GOAL)}  mastered: ${game.mastered.mando}`);
+  n("Ducats / frame parts", `${fmt(game.mission.void.ducats)} / ${partsHeld()}/${VOID_PARTS}  mastered: ${game.mastered.void}`);
+  n("Words / Kudos / Bookmarks", `${fmt(game.fic.words)} / ${f(game.fic.kudos)} / ${game.fic.bookmarks}`);
+  n("Fics posted", `${game.fic.total}  (${FANDOMS.map(d => d.id + ":" + game.fic.fics[d.id]).join(" ")})`);
+  n("Blind box figures", `${gachaUnique()}  boxes opened ${game.gacha.opened}  shards ${game.gacha.shards}`);
+  n("Mars bond", `${marsBond()}  tank step ${game.tank}/${TANK_STEPS.length}`);
+  L.push("");
+  L.push("-- Reset history (most recent last) --");
+  if (!game.history.length) L.push("(none yet)");
+  game.history.forEach((r, i) => L.push(`#${i + 1} ${r.kind}: run ${fmtTime(r.runSec)}, ${fmt(r.runIso)} Isopods, ${f(r.ips)}/s at the end, mult x${f(r.mult)}, gained ${fmt(r.gain)}, eyeliner earned before ${fmt(r.eyeEarnedBefore)}, gens ${r.gens}`));
+  return L.join("\n");
+}
+
 function blackParade() {
   const gain = eyelinerGain();
   if (gain < 1) return false;
+  logReset("Black Parade", gain);
   game.eyeliner += gain; game.eyeEarned += gain;
   game.parades++; game.stats.totalParades++;
   resetRun();
@@ -445,6 +568,7 @@ function blackParade() {
 function dangerDays() {
   const gain = pendingKillJoys();
   if (gain < 1) return false;
+  logReset("Danger Days", gain);
   game.killjoys += gain; game.kjEarned += gain;
   game.dd++;
   game.eyeliner = 0; game.eyeEarned = 0; game.parades = 0;
@@ -629,6 +753,7 @@ function tick(dt, quiet) {
     game.fic.words += wordsPerSec() * dt;
     game.fic.kudos += kudosPerSec() * dt;
   }
+  tickGacha();
   if (mandoActive()) tickMando(dt);
   if (voidActive()) tickVoid(dt);
 

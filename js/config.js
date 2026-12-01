@@ -1,15 +1,16 @@
 "use strict";
 // ============================================================
-//  ISOPOD EMPIRE — config & tuning knobs. Edit freely.
+//  SO BUG EVEN — config & tuning knobs. Edit freely.
 // ============================================================
 
 // The word Lorelai receives at the very end (the key to the real-life puzzle).
 // Stored base64-encoded so it isn't readable at a glance in the page source.
 // To change it: in a browser console run  btoa("YOURWORD")  and paste the result here.
-// (Placeholder word: "PILLBUG")
+// (The current value is only a placeholder. Replace it with the real word before gifting.)
 const KEY_WORD_B64 = "UElMTEJVRw==";
 
 // Shown on the title screen and the final reveal.
+const GAME_NAME = "So Bug Even";
 const DEDICATION = "For Lorelai";
 const FINAL_MESSAGE =
   "You did it. Every isopod, every binturong, every stick of gum — all of it was leading here. " +
@@ -30,7 +31,7 @@ const EYE_COST_MULT = 2;       // every Eyeliner-tree upgrade costs this many ti
 const MASTERY_MULT = 3;         // each completed mission mastery = x3 production (permanent)
 
 // ---- Mission goals ----
-const MANDO_GOAL = 12000;       // lifetime Beskar earned in a single run to master the Bounty Hunt
+const MANDO_GOAL = 30000;       // lifetime Beskar earned in a single run to master the Bounty Hunt
 const VOID_PARTS = 6;           // parts to collect to master the Void Run
 
 // ---- The Final Upgrade ----
@@ -51,10 +52,10 @@ const COST_GROWTH = 1.15;       // still used by Gum Factories / Binturongs help
 const GEN_MAX = [200, 200, 200, 150, 150, 150, 100, 100, 100, 75, 75, 50, 50, 25, 25, 10];
 const GEN_MILESTONES = [10, 25, 50, 75, 100, 125, 150, 200, 250, 300, 400, 500, 600, 700, 800, 1000]; // each x2
 
-// ---- Fanfic Archive ----
+// ---- Fanfic (posted on AO3) ----
 const FIC_UNLOCK = 1e6;         // lifetime Isopods before the Archive appears
 const FIC_BASE_COST = 60;       // Words for the first fic; each later fic costs FIC_GROWTH x more
-const FIC_GROWTH = 1.35;
+const FIC_GROWTH = 1.35;        // cost multiplier per fic already posted IN THAT SAME FANDOM
 const FIC_PER = 0.05;           // each fic of a fandom = +5% to that fandom's bonus
 const FIC_KUDOS_PER = 0.01;     // Kudos/sec per published fic
 // Reading sessions cost Bookmarks: a rare drop from the "New Chapter Alert" mini-event.
@@ -84,3 +85,21 @@ const COMBO_MULT = 3;           // scoop value multiplier at full heat (scales l
 // Auto-scoops only get this fraction of the "% of Isopods/sec per scoop" bonus (manual scoops get all of it).
 // Without this, 10-30 auto-scoops a second multiplied production by 15-40x.
 const AUTO_PROD_SHARE = 0.1;
+
+// ---- Blind Boxes (gacha). Collection persists through every reset. ----
+const GACHA_UNLOCK = 1e4;       // lifetime Isopods before the Blind Boxes tab appears
+const GACHA_FREE_SEC = 1800;    // a free box every 30 minutes of game time (offline counts)...
+const GACHA_FREE_CAP = 3;       // ...storing up to this many
+const GACHA_COST_MINUTES = 10;  // a paid box costs this many minutes of current Isopods/sec...
+const GACHA_COST_MIN = 2000;    // ...but never less than this
+const GACHA_ODDS = { rare: 0.25, secret: 0.04 };
+const GACHA_PITY_R = 8;         // at least one rare-or-better every 8 boxes of a series
+const GACHA_PITY_S = 50;        // a guaranteed secret every 50 boxes of a series
+const GACHA_SHARDS = { c: 1, r: 4, s: 15 };      // shards from a duplicate, by rarity
+const GACHA_TRADE = { c: 12, r: 35, s: 100 };    // shard price to pick a figure you're missing
+const GACHA_FIG_BONUS = 0.01;   // each unique figure: +1% ALL production
+const GACHA_SERIES_BONUS = 1.1; // each completed series: x1.1 ALL production
+
+// Second way to get Bookmarks: bookmark a fic you liked by spending Kudos. Each purchase costs more.
+const BM_KUDOS_BASE = 100;
+const BM_KUDOS_GROWTH = 1.3;

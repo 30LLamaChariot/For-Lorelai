@@ -1,6 +1,6 @@
 "use strict";
 // ============================================================
-//  ISOPOD EMPIRE — content. Names/jokes live here so they're easy to swap.
+//  SO BUG EVEN — content. Names/jokes live here so they're easy to swap.
 // ============================================================
 
 // ---------- Generators (bought with Isopods, each makes Isopods/sec) ----------
@@ -36,9 +36,9 @@ for (let i = 8; i < GENS.length; i++) {
 
 // ---------- Missions ----------
 const BOUNTIES = [
-  { id: "e", name: "Easy Bounty", dur: 20, reward: 6, chance: 0.95, flavor: "Easy. Mostly mud." },
-  { id: "m", name: "Normal Bounty", dur: 90, reward: 40, chance: 0.8, flavor: "Reasonable risk. Reasonable pay." },
-  { id: "h", name: "Hard Bounty", dur: 300, reward: 250, chance: 0.6, flavor: "Small, green, big ears. Nothing else is known." },
+  { id: "e", name: "Easy Bounty", dur: 12, reward: 6, chance: 0.95, flavor: "Easy. Mostly mud." },
+  { id: "m", name: "Normal Bounty", dur: 54, reward: 40, chance: 0.8, flavor: "Reasonable risk. Reasonable pay." },
+  { id: "h", name: "Hard Bounty", dur: 180, reward: 250, chance: 0.6, flavor: "Small, green, big ears. Nothing else is known." },
 ];
 const PARTS = ["Head", "Body", "Arms", "Legs", "Core", "Blueprint"];
 const RELIC_COST = 100;
@@ -58,7 +58,7 @@ function U(id, kind, name, desc, cur, cost, fx, req) {
 // -- Shop: clicking --
 U("click1", "shop", "Tiny Tweezers", "Scooping power x2", "iso", 150, [["click", "x", 2]], g => g.gens[0] >= 1);
 U("click2", "shop", "Gloves For Hands You Don't Have", "Scooping power x3", "iso", 4e3, [["click", "x", 3]], g => g.gens[0] >= 5);
-U("click3", "shop", "The Pillbug Whisperer", "Each scoop also gives +5% of your Isopods/sec", "iso", 1e5, [["clickProd", "+", 0.05]], g => g.gens[1] >= 5);
+U("click3", "shop", "The Isopod Whisperer", "Each scoop also gives +5% of your Isopods/sec", "iso", 1e5, [["clickProd", "+", 0.05]], g => g.gens[1] >= 5);
 
 // -- Shop: global --
 const GLOBALS = [
@@ -122,18 +122,18 @@ U("mus6", "musk", "Neither Bear Nor Cat", "ALL production x2", "musk", 1000, [["
 
 // -- Mando: Bounty Hunt (Beskar) --
 const mandoOn = g => g.mission.choice === "mando" || g.mission.choice === "both";
-U("man_s1", "mando", "A Second Squad", "+1 bounty slot", "beskar", 100, [["bSlots", "+", 1]], mandoOn);
-U("man_a", "mando", "Auto-Repeat Contracts", "Squads automatically repeat their last bounty", "beskar", 150, [["bAuto", "b", 1]], mandoOn);
-U("man_r1", "mando", "Beskar Forge", "Bounty rewards x1.5", "beskar", 250, [["bReward", "x", 1.5]], mandoOn);
-U("man_c1", "mando", "Better Armor", "+5% bounty success chance", "beskar", 200, [["bSuccess", "+", 0.05]], mandoOn);
-U("man_s2", "mando", "A Third Squad", "+1 bounty slot", "beskar", 800, [["bSlots", "+", 1]], mandoOn);
-U("man_g1", "mando", "Beskar Plating", "ALL production x2", "beskar", 1000, [["global", "x", 2]], mandoOn);
-U("man_r2", "mando", "Guild Reputation", "Bounty rewards x2", "beskar", 1500, [["bReward", "x", 2]], mandoOn);
-U("man_c2", "mando", "Jetpack Insurance", "+10% bounty success chance", "beskar", 2000, [["bSuccess", "+", 0.1]], mandoOn);
-U("man_s3", "mando", "A Fourth Squad", "+1 bounty slot", "beskar", 3500, [["bSlots", "+", 1]], mandoOn);
-U("man_g2", "mando", "This Is The Way", "ALL production x3", "beskar", 5000, [["global", "x", 3]], mandoOn);
-U("man_speed", "mando", "Faster Ships", "Bounties finish 25% sooner", "beskar", 600, [["bSpeed", "x", 0.75]], mandoOn);
-U("man_fail", "mando", "Insurance Policy", "Failed bounties still pay 25% of the reward", "beskar", 1800, [["bFail", "+", 0.25]], mandoOn);
+U("man_s1", "mando", "A Second Squad", "+1 bounty slot", "beskar", 50, [["bSlots", "+", 1]], mandoOn);
+U("man_a", "mando", "Auto-Repeat Contracts", "Squads automatically repeat their last bounty", "beskar", 75, [["bAuto", "b", 1]], mandoOn);
+U("man_r1", "mando", "Beskar Forge", "Bounty rewards x1.5", "beskar", 125, [["bReward", "x", 1.5]], mandoOn);
+U("man_c1", "mando", "Better Armor", "+5% bounty success chance", "beskar", 100, [["bSuccess", "+", 0.05]], mandoOn);
+U("man_s2", "mando", "A Third Squad", "+1 bounty slot", "beskar", 400, [["bSlots", "+", 1]], mandoOn);
+U("man_g1", "mando", "Beskar Plating", "ALL production x2", "beskar", 500, [["global", "x", 2]], mandoOn);
+U("man_r2", "mando", "Guild Reputation", "Bounty rewards x2", "beskar", 750, [["bReward", "x", 2]], mandoOn);
+U("man_c2", "mando", "Jetpack Insurance", "+10% bounty success chance", "beskar", 1000, [["bSuccess", "+", 0.1]], mandoOn);
+U("man_s3", "mando", "A Fourth Squad", "+1 bounty slot", "beskar", 1750, [["bSlots", "+", 1]], mandoOn);
+U("man_g2", "mando", "This Is The Way", "ALL production x3", "beskar", 2500, [["global", "x", 3]], mandoOn);
+U("man_speed", "mando", "Faster Ships", "Bounties finish 25% sooner", "beskar", 300, [["bSpeed", "x", 0.75]], mandoOn);
+U("man_fail", "mando", "Insurance Policy", "Failed bounties still pay 25% of the reward", "beskar", 900, [["bFail", "+", 0.25]], mandoOn);
 
 // -- Void Run: crates (Ducats) --
 const voidOn = g => g.mission.choice === "void" || g.mission.choice === "both";
@@ -264,7 +264,7 @@ const STORY = {
   mastery1: "One mission mastered. The isopods have learned something. Probably.",
   mastery2: "Both missions mastered. Something in the dark has noticed.",
   dd: "Danger Days. Everything bright and dangerous. The Killjoys welcome you into the desert.",
-  final50: "The Final Upgrade glows in the distance. It's shaped like a very small, very proud pillbug.",
+  final50: "The Final Upgrade glows in the distance. It's shaped like a very small, very proud isopod.",
   win: "It's done.",
 };
 
@@ -275,7 +275,7 @@ const TICKER = [
   "Na na na, na na na na na. (Rolls into a ball.)",
   "Helena would have loved the log. Helena would have loved Mars, too.",
   "Teenagers scare the living daylights out of me. Isopods do not. Isopods are small.",
-  "Sing it for the pillbugs, sing it for the gecko, sing it for the empty fish tank.",
+  "Sing it for the isopods, sing it for the gecko, sing it for the empty fish tank.",
   "Famous last words: \"one more upgrade and then I'll sleep.\"",
   "Gerard would approve of the eyeliner. The isopods have none, but it's the thought.",
   "Mama, we're all gonna be damp. Pass the banana peels.",
@@ -306,7 +306,7 @@ const EVENT_TYPES = [
   { id: "popcorn", emoji: "🍿", label: "Popcorn Cloud", weight: 3, test: g => g.binturongs >= 1 },
   { id: "bubble", emoji: "🫧", label: "Chaos Gum Bubble", weight: 3, test: g => g.factories >= 1 },
   { id: "void", emoji: "🌀", label: "Void Rift", weight: 3, test: g => g.mission.choice === "void" || g.mission.choice === "both" },
-  { id: "bookmark", emoji: "🔖", label: "New Chapter Alert", weight: 0, test: g => g.lifeIso >= FIC_UNLOCK && g.fic.total >= 1 },
+  { id: "bookmark", emoji: "🔖", label: "New Chapter Alert (click for a Bookmark)", weight: 0, test: g => g.lifeIso >= FIC_UNLOCK && g.fic.total >= 1 },
   { id: "gecko", emoji: "🦎", label: "Mars Is Hunting", weight: 2, test: g => g.lifeIso >= 2000 },
   { id: "zoomies", emoji: "💨", label: "Binturong Zoomies", weight: 1, test: g => g.binturongs >= 1 },
 ];
@@ -331,3 +331,40 @@ const ABILITIES = [
   { id: "gum", emoji: "🫧", name: "Gum Frenzy", cd: 180, desc: "Instantly gain 2 minutes of Gum.", test: g => g.factories >= 1 },
   { id: "serenade", emoji: "🎶", name: "Binturong Serenade", cd: 180, desc: "Instantly gain 2 minutes of Popcorn Musk.", test: g => g.binturongs >= 1 },
 ];
+
+// ---------- Blind Box series (r: c = common, r = rare, s = secret/chase) ----------
+const GACHA_SERIES = [
+  { id: "s1", name: "Damp Dwellers", emoji: "🪵", color: "#6f8f5c", figs: [
+    { id: "s1a", name: "Log Lounger", emoji: "🪵", r: "c" },
+    { id: "s1b", name: "Banana Peel Bandit", emoji: "🍌", r: "c" },
+    { id: "s1c", name: "Basement Gremlin", emoji: "🕳️", r: "c" },
+    { id: "s1d", name: "Mulch Mascot", emoji: "🍂", r: "c" },
+    { id: "s1e", name: "Puddle Pal", emoji: "💧", r: "c" },
+    { id: "s1f", name: "Eyeliner Roly-Poly", emoji: "🖤", r: "r" },
+    { id: "s1g", name: "Band Kid Roly-Poly", emoji: "🎺", r: "r" },
+    { id: "s1h", name: "The Golden Roly-Poly", emoji: "🌟", r: "s" },
+  ] },
+  { id: "s2", name: "Pets & Pals", emoji: "🦎", color: "#e3b341", figs: [
+    { id: "s2a", name: "Popcorn Binturong", emoji: "🍿", r: "c" },
+    { id: "s2b", name: "Sleepy Binturong", emoji: "😴", r: "c" },
+    { id: "s2c", name: "Cotton Candy Bubble", emoji: "🫧", r: "c" },
+    { id: "s2d", name: "Heat Lamp Snoozer", emoji: "💡", r: "c" },
+    { id: "s2e", name: "Treat Time Gecko", emoji: "🐛", r: "c" },
+    { id: "s2f", name: "Mars, Basking", emoji: "🦎", r: "r" },
+    { id: "s2g", name: "Gerald (Imaginary)", emoji: "🐟", r: "r" },
+    { id: "s2h", name: "Mars, Crowned", emoji: "👑", r: "s" },
+  ] },
+  { id: "s3", name: "Midnight Parade", emoji: "🖤", color: "#c4122f", figs: [
+    { id: "s3a", name: "Tiny Drum Major", emoji: "🥁", r: "c" },
+    { id: "s3b", name: "Parade Banner", emoji: "🚩", r: "c" },
+    { id: "s3c", name: "Sugar Rush Sprinter", emoji: "🍬", r: "c" },
+    { id: "s3d", name: "Beskar Roly", emoji: "🛡️", r: "c" },
+    { id: "s3e", name: "Fanfic Goblin", emoji: "✍️", r: "c" },
+    { id: "s3f", name: "Void Dust Dreamer", emoji: "🌀", r: "r" },
+    { id: "s3g", name: "Killjoy Isopod", emoji: "🔥", r: "r" },
+    { id: "s3h", name: "The Whole Marching Band", emoji: "🎶", r: "s" },
+  ] },
+];
+const GACHA_FIGS = {};
+GACHA_SERIES.forEach(se => se.figs.forEach(f => { f.series = se.id; GACHA_FIGS[f.id] = f; }));
+const GACHA_RARITY = { c: { name: "Common", color: "#9a97a3" }, r: { name: "Rare", color: "#4aa3ff" }, s: { name: "SECRET", color: "#e3b341" } };

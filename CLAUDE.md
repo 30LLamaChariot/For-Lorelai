@@ -1,6 +1,6 @@
-# Isopod Empire
+# So Bug Even
 
-A personalized, multi-hour incremental (idle) game built as a gift for Lorelai. Plain HTML, CSS, and JavaScript — no dependencies and no build step; just open `index.html` in a browser. Theme: isopods, binturongs, gum, My Chemical Romance, The Mandalorian, Warframe. Dark "Black Parade" palette (ink black, bone white, blood red, gold).
+A personalized, multi-hour incremental (idle) game titled **So Bug Even** (formerly "Isopod Empire"; the save key and folder keep the old name so saves survive) built as a gift for Lorelai. Plain HTML, CSS, and JavaScript — no dependencies and no build step; just open `index.html` in a browser. Theme: isopods, binturongs, gum, My Chemical Romance, The Mandalorian, Warframe. Dark "Black Parade" palette (ink black, bone white, blood red, gold).
 
 The whole game builds toward one real-life payoff: the **Final Upgrade** reveals a secret word (the key to an IRL puzzle). Letters are teased progressively via milestones.
 

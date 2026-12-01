@@ -1,6 +1,6 @@
 "use strict";
 // ============================================================
-//  ISOPOD EMPIRE — synthesized sound effects (Web Audio, no files).
+//  SO BUG EVEN — synthesized sound effects (Web Audio, no files).
 // ============================================================
 
 const audio = { ctx: null, master: null };

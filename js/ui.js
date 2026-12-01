@@ -1,6 +1,6 @@
 "use strict";
 // ============================================================
-//  ISOPOD EMPIRE — UI. Panels are built once; render() only updates them.
+//  SO BUG EVEN — UI. Panels are built once; render() only updates them.
 //  Rule: every mutation of `game` from a click handler ends with render().
 // ============================================================
 
@@ -43,18 +43,22 @@ const ui = {
 const TABS = [
   { id: "farm", label: "🪵 Isopod Farm", show: () => true },
   { id: "room", label: "🛏️ Tiny Room", show: () => true },
-  { id: "shop", label: "🛒 Upgrades", show: g => g.lifeIso >= 100 },
-  { id: "gum", label: "🫧 Gum Factory", show: g => g.lifeIso >= 1000 || g.factories > 0 },
-  { id: "sanc", label: "🍿 Sanctuary", show: g => g.lifeIso >= 1e5 || g.binturongs > 0 },
-  { id: "fic", label: "✍️ Fanfic Archive", show: g => g.lifeIso >= FIC_UNLOCK || g.fic.total > 0 },
-  { id: "missions", label: "🎯 Missions", show: g => g.stats.totalParades >= 1 },
-  { id: "parade", label: "🖤 Black Parade", show: g => g.stats.totalParades >= 1 || g.runIso >= EYE_DIV / 20 },
+  { id: "gacha", notify: true, label: "🎁 Blind Boxes", show: () => gachaOn() },
+  { id: "shop", notify: true, label: "🛒 Upgrades", show: g => g.lifeIso >= 100 },
+  { id: "gum", notify: true, label: "🫧 Gum Factory", show: g => g.lifeIso >= 1000 || g.factories > 0 },
+  { id: "sanc", notify: true, label: "🍿 Sanctuary", show: g => g.lifeIso >= 1e5 || g.binturongs > 0 },
+  { id: "fic", notify: true, label: "✍️ AO3 Fanfic", show: g => g.lifeIso >= FIC_UNLOCK || g.fic.total > 0 },
+  { id: "bookmarks", notify: true, label: "🔖 Bookmarks", show: g => g.lifeIso >= FIC_UNLOCK || g.fic.total > 0 },
+  { id: "missions", notify: true, label: "🎯 Missions", show: g => g.stats.totalParades >= 1 },
+  { id: "parade", notify: true, label: "🖤 Black Parade", show: g => g.stats.totalParades >= 1 || g.runIso >= EYE_DIV / 20 },
   { id: "log", label: "🔑 Key & Story", show: () => true },
+  { id: "diag", label: "🛠️ Diagnostics", show: () => true },
   { id: "settings", label: "⚙️ Settings", show: () => true },
 ];
 
 function selectTab(id) {
   ui.tab = id;
+  game.tabSeen[id] = true;
   for (const t of TABS) {
     setCls(ui.tabBtns[t.id], "active", t.id === id);
     ui.panels[t.id].hidden = t.id !== id;
@@ -303,8 +307,8 @@ function updateSanctuary() {
 // ---------- Fanfic Archive ----------
 function buildFic() {
   const p = h("section", "panel");
-  p.append(h("h2", null, "Fanfic Archive"));
-  p.append(h("p", "muted", "Write fics, collect Kudos for upgrades, and spend rare Bookmarks to read your way through time. Hold the button to write: the longer you keep going, the deeper your flow (up to x3 after 6 seconds). Binturongs inspire you, and a Sugar Rush doubles your word count. Every fandom you write for makes a different part of the game stronger."));
+  p.append(h("h2", null, "Fanfic on AO3"));
+  p.append(h("p", "muted", "Write fics and post them to AO3. Each fandom you post to makes a different part of the game stronger. Posted fics earn Kudos over time, which you spend on upgrades below. The price of a fic goes up with every fic you've already posted in that same fandom. Hold the Write button to build flow (up to x3 after 6 seconds). Binturongs and Sugar Rush both boost your Words."));
   ui.ficInfo = h("div", "card");
   p.append(ui.ficInfo);
   ui.writeBtn = h("button", "big-btn", "✍ Hold to write");
@@ -317,7 +321,7 @@ function buildFic() {
   ui.writeBtn.addEventListener("keyup", stopWriting);
   p.append(ui.writeBtn);
 
-  p.append(h("h3", null, "Publish a fic"));
+  p.append(h("h3", null, "Post a fic to AO3"));
   const list = h("div", "bounty-list");
   ui.ficBtns = FANDOMS.map(f => {
     const b = h("button", "bounty");
@@ -326,45 +330,28 @@ function buildFic() {
     return b;
   });
   p.append(list);
-  p.append(h("h3", null, "Your Library"));
+  p.append(h("h3", null, "Your Works"));
   ui.ficLibrary = h("div", "log-list");
   ui.ficSig = -1;
   p.append(ui.ficLibrary);
 
-  p.append(h("h3", null, "Reading Nook"));
-  p.append(h("p", "muted", "Curl up with a fic and lose track of time. Reading costs Bookmarks, which are RARE: a 'New Chapter Alert' bubble pops up every 8-15 minutes of active play and only lasts a few seconds. Time away or skipped never earns them. Better reading upgrades make each skip more efficient."));
-  ui.readBtns_wrap = h("div", "bounty-list");
-  ui.readBtns = FIC_READ.map((o, i) => {
-    const b = h("button", "bounty");
-    b.addEventListener("click", () => {
-      const r = readFic(i);
-      if (!r) { SFX.deny(); return; }
-      render();
-      showWelcomeBack(r, "Reading session complete", `You read for ${fmtTime(o.hours * 3600)}. About ${fmtTime(r.counted)} passed in the game.`, "Back to the farm");
-    });
-    
-    ui.readBtns_wrap.append(b);
-    return b;
-  });
-  p.append(ui.readBtns_wrap);
-
-  p.append(h("h3", null, "Archive Upgrades"));
+  p.append(h("h3", null, "Fanfic Upgrades"));
   p.append(buyAllBtn(["fic"], "fic"), upgradeList(["fic"]));
   return p;
 }
 function updateFic() {
-  const f = game.fic, cost = ficCost();
-  setText(ui.ficInfo, `Words: ${fmt(f.words)} (+${fmt(wordsPerSec(), true)}/s) · Kudos: ${fmt(f.kudos, true)} (+${fmt(kudosPerSec(), true)}/s) · Bookmarks: ${f.bookmarks} · Fics published: ${f.total}`);
+  const f = game.fic;
+  setText(ui.ficInfo, `Words: ${fmt(f.words)} (+${fmt(wordsPerSec(), true)}/s) · Kudos: ${fmt(f.kudos, true)} (+${fmt(kudosPerSec(), true)}/s) · Bookmarks: ${f.bookmarks} · Fics posted: ${f.total}`);
   setText(ui.writeBtn, `✍ ${ui.writing ? "Writing…" : "Hold to write"} · ${fmt(writeValue() * 4 * writeFlow(ui.holdT), true)} words/s · flow x${writeFlow(ui.holdT).toFixed(1)}`);
   FANDOMS.forEach((fd, i) => {
     const b = ui.ficBtns[i];
-    setText(b, `${fd.emoji} ${fd.name} — ${f.fics[fd.id]} published · ${fd.desc} (now x${ficBonus(fd.id).toFixed(2)}) · ${fmt(cost)} Words`);
-    setDisabled(b, f.words < cost);
+    setText(b, `${fd.emoji} ${fd.name} — ${f.fics[fd.id]} posted · ${fd.desc} (now x${ficBonus(fd.id).toFixed(2)}) · ${fmt(ficCost(fd.id))} Words`);
+    setDisabled(b, f.words < ficCost(fd.id));
   });
   if (ui.ficSig !== f.total) {
     ui.ficSig = f.total;
     ui.ficLibrary.textContent = "";
-    if (!f.order.length) ui.ficLibrary.append(h("p", "muted", "Nothing published yet. Blank page energy."));
+    if (!f.order.length) ui.ficLibrary.append(h("p", "muted", "Nothing posted yet. Blank page energy."));
     f.order.slice().reverse().forEach(o => {
       const fd = FANDOMS.find(x => x.id === o.id);
       if (!fd) return;
@@ -372,9 +359,48 @@ function updateFic() {
       ui.ficLibrary.append(h("p", null, `${fd.emoji} "${t}"`));
     });
   }
+}
+
+// ---------- Bookmarks ----------
+function buildBookmarks() {
+  const p = h("section", "panel");
+  p.append(h("h2", null, "Bookmarks"));
+  p.append(h("p", "muted", "Bookmarks are fics you saved to read later. Spend them on a reading session: the game fast-forwards while you read."));
+  ui.bmInfo = h("div", "card");
+  p.append(ui.bmInfo);
+
+  p.append(h("h3", null, "How to get Bookmarks"));
+  p.append(h("p", "muted", `1. Click the "New Chapter Alert" bubble when it appears. It shows up every ${BM_INTERVAL[0] / 60}-${BM_INTERVAL[1] / 60} minutes of active play and disappears after ${BM_WINDOW} seconds. Time spent away never earns them.`));
+  p.append(h("p", "muted", "2. Spend Kudos to bookmark a fic you liked. Each one you buy costs more than the last."));
+  ui.bmBuy = h("button", "plain");
+  ui.bmBuy.addEventListener("click", () => { if (buyBookmark()) SFX.buy(); else SFX.deny(); render(); });
+  p.append(ui.bmBuy);
+
+  p.append(h("h3", null, "Read a fic"));
+  p.append(h("p", "muted", "Reading skips ahead in game time. How much you get out of each session depends on your reading efficiency, which you can raise with upgrades on the AO3 Fanfic tab."));
+  ui.readBtns_wrap = h("div", "bounty-list");
+  ui.readBtns = FIC_READ.map((o, i) => {
+    const b = h("button", "bounty");
+    b.addEventListener("click", () => {
+      const r = readFic(i);
+      if (!r) { SFX.deny(); return; }
+      render();
+      showWelcomeBack(r, "Reading session complete", `You read for ${fmtTime(o.hours * 3600)}. About ${fmtTime(r.counted)} passed in the game.`, "Back to the game");
+    });
+    ui.readBtns_wrap.append(b);
+    return b;
+  });
+  p.append(ui.readBtns_wrap);
+  return p;
+}
+function updateBookmarks() {
+  const f = game.fic;
+  setText(ui.bmInfo, `Bookmarks: ${f.bookmarks} · Kudos: ${fmt(f.kudos, true)} · Reading efficiency: ${Math.round(fx.readEff * 100)}% · Sessions read: ${f.reads}`);
+  setText(ui.bmBuy, `Bookmark a fic: ${fmt(bmKudosCost(), true)} Kudos`);
+  setDisabled(ui.bmBuy, f.kudos < bmKudosCost());
   FIC_READ.forEach((o, i) => {
     const b = ui.readBtns[i];
-    setText(b, `Read for ${fmtTime(o.hours * 3600)} — skips about ${fmtTime(o.hours * 3600 * fx.readEff)} of game time (${Math.round(fx.readEff * 100)}% efficient) · ${o.cost} Bookmark${o.cost > 1 ? "s" : ""}`);
+    setText(b, `Read for ${fmtTime(o.hours * 3600)}: skips about ${fmtTime(o.hours * 3600 * fx.readEff)} of game time · costs ${o.cost} Bookmark${o.cost > 1 ? "s" : ""}`);
     setDisabled(b, f.bookmarks < o.cost);
   });
 }
@@ -588,6 +614,32 @@ function updateLog() {
   }
 }
 
+// ---------- Diagnostics ----------
+function buildDiag() {
+  const p = h("section", "panel");
+  p.append(h("h2", null, "Diagnostics"));
+  p.append(h("p", "muted", "A live snapshot of your numbers. Press Copy report and paste it to me when something feels too fast or too slow."));
+  const copy = h("button", "big-btn", "Copy report");
+  copy.addEventListener("click", () => {
+    const text = diagReport();
+    const done = () => toast("Report copied. Paste it into the chat.");
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => { ui.diagPre.focus(); toast("Couldn't copy automatically. Select the text below and copy it."); });
+    else { toast("Select the text below and copy it."); }
+  });
+  p.append(copy);
+  ui.diagPre = h("pre", "diag");
+  ui.diagPre.tabIndex = 0;
+  ui.diagLast = 0;
+  p.append(ui.diagPre);
+  return p;
+}
+function updateDiag() {
+  const now = Date.now();
+  if (now - ui.diagLast < 400) return;
+  ui.diagLast = now;
+  setText(ui.diagPre, diagReport());
+}
+
 // ---------- Settings ----------
 function buildSettings() {
   const p = h("section", "panel");
@@ -599,6 +651,10 @@ function buildSettings() {
   ui.muteBtn = h("button", "plain", "");
   ui.muteBtn.addEventListener("click", () => { game.settings.muted = !game.settings.muted; applyVolume(); render(); });
   p.append(ui.muteBtn);
+
+  const howBtn = h("button", "plain", "How to play");
+  howBtn.addEventListener("click", () => showTutorial());
+  p.append(howBtn);
 
   p.append(h("h3", null, "Save data"));
   const exp = h("button", "plain", "Export save");
@@ -623,6 +679,85 @@ function buildSettings() {
 function updateSettings() {
   setText(ui.muteBtn, game.settings.muted ? "🔇 Sound: off" : "🔊 Sound: on");
   setText(ui.offlineInfo, `Offline progress: up to ${fx.offCap}h at ${Math.round(fx.offEff * 100)}% speed.`);
+}
+
+// ---------- Tutorial & title screen ----------
+const TUTORIAL = [
+  { title: "Your goal: find the key", lines: [
+    "Hidden in this game is a secret word: the key. You can see its blanks at the top of the screen.",
+    "Every milestone you complete reveals one more letter. Finish them all and you'll have the whole word, and you'll know what to do with it.",
+    "The milestones are listed in the Key & Story tab." ] },
+  { title: "Scooping and the farm", lines: [
+    "Click the big isopod to scoop Isopods. Spend them on the generators below it: each one makes Isopods every second, even while you're away.",
+    "Own 10, 25, 50... of one generator and it doubles its output. Each one has a maximum, and a maxed row disappears from the list." ] },
+  { title: "Upgrades, your room and abilities", lines: [
+    "The Upgrades tab has boosts for everything. Use \"Buy all affordable\" to grab them quickly.",
+    "The Tiny Room tab holds your autoclicker, Mars the leopard gecko (feed and pet her for bonuses), and a fish tank with no fish in it.",
+    "Blind Boxes: open collectible figure boxes (one free every 30 minutes) to build a collection that boosts everything.",
+    "Abilities live in the sidebar. Press them whenever they're ready; the cooldowns keep running while you're away." ] },
+  { title: "Gum, binturongs and bubbles", lines: [
+    "Gum Factories make Gum. Spend Gum on Sugar Rush (a big temporary boost) and on binturongs, which make Popcorn Musk. Musk boosts all production, but spending it lowers the bonus.",
+    "Bubbles sometimes float onto the screen. Click them quickly for free rewards." ] },
+  { title: "Black Parade and beyond", lines: [
+    "Reach 1 billion Isopods in one run and you can lead a Black Parade: the run resets, and you earn Eyeliner, which permanently boosts you and buys things from a tree. Autobuyers there rebuy your tabs after every reset.",
+    "After your first Parade you unlock Missions. Master both to unlock Danger Days, a bigger reset that leads toward the Final Upgrade." ] },
+  { title: "AO3 Fanfic and Bookmarks", lines: [
+    "Once you've made enough Isopods, the AO3 Fanfic tab appears. Hold the Write button to build flow, then spend Words to post fics. Each fandom boosts something different, and a fic's price rises with how many you've posted in that fandom.",
+    "Bookmarks get their own tab. Collect them from 'New Chapter Alert' bubbles or by spending Kudos, then use them to read and skip ahead in time." ] },
+  { title: "Good to know", lines: [
+    "A ! on a tab means you haven't opened it yet this run.",
+    "The game saves automatically and keeps earning while you're away (up to a limit). Sound is in the top right.",
+    "You can read this again any time from Settings. Have fun, Lorelai." ] },
+];
+function showTutorial(onDone) {
+  let page = 0;
+  const ov = h("div", "overlay tutorial-overlay");
+  const box = h("div", "modal tutorial");
+  const title = h("h2"), body = h("div"), dots = h("div", "tut-dots");
+  const nav = h("div", "tut-nav");
+  const back = h("button", "plain", "Back"), skip = h("button", "plain", "Skip"), next = h("button", "big-btn", "Next");
+  nav.append(back, skip, next);
+  box.append(title, body, dots, nav);
+  ov.append(box);
+  document.body.append(ov);
+  const finish = () => { ov.remove(); if (onDone) onDone(); };
+  function draw() {
+    const p = TUTORIAL[page];
+    title.textContent = p.title;
+    body.textContent = "";
+    p.lines.forEach(l => body.append(h("p", null, l)));
+    dots.textContent = TUTORIAL.map((_, i) => (i === page ? "●" : "○")).join(" ");
+    back.disabled = page === 0;
+    next.textContent = page === TUTORIAL.length - 1 ? "Let's go!" : "Next";
+    skip.hidden = page === TUTORIAL.length - 1;
+  }
+  back.addEventListener("click", () => { if (page > 0) { page--; draw(); } });
+  next.addEventListener("click", () => { if (page < TUTORIAL.length - 1) { page++; draw(); } else finish(); });
+  skip.addEventListener("click", finish);
+  draw();
+}
+function showTitle(hadSave, then) {
+  const ov = h("div", "title-screen");
+  const box = h("div", "title-box");
+  box.append(h("div", "title-for", DEDICATION), h("h1", "title-name", GAME_NAME));
+  const letters = h("div", "letters title-letters");
+  revealedLetters().forEach(l => letters.append(h("span", "letter" + (l ? " got" : ""), l || "_")));
+  box.append(h("div", "key-label", "THE KEY"), letters);
+  box.append(h("p", "title-goal", "Somewhere in this game is a secret word. Complete the milestones to reveal its letters, one by one. Find the whole key and you'll know what to do with it."));
+  const play = h("button", "big-btn", hadSave ? "Continue" : "Play");
+  const how = h("button", "plain", "How to play");
+  how.addEventListener("click", () => showTutorial());
+  play.addEventListener("click", () => {
+    ov.remove();
+    if (!game.seen.tutorial) showTutorial(() => { game.seen.tutorial = true; save(); if (then) then(); });
+    else if (then) then();
+  });
+  const row = h("div", "btn-row title-btns");
+  row.append(play, how);
+  box.append(row);
+  ov.append(box);
+  document.body.append(ov);
+  play.focus();
 }
 
 // ---------- Shared pieces ----------
@@ -728,6 +863,134 @@ function updateBuyAlls() {
   }
 }
 
+// ---------- Blind Boxes ----------
+function makeFigCard(f, count, opts) {
+  const rar = GACHA_RARITY[f.r];
+  const el = h("div", "fig" + (f.r === "s" ? " secret" : ""));
+  el.style.setProperty("--rar", rar.color);
+  const emoji = h("div", "fig-emoji", f.emoji);
+  const name = h("div", "fig-name", f.name);
+  const tag = h("div", "fig-rar", rar.name + (count > 1 ? ` · ×${count}` : ""));
+  el.append(emoji, name, tag);
+  return el;
+}
+function showUnbox(results) {
+  const ov = h("div", "overlay");
+  const box = h("div", "modal unbox");
+  const crate = h("div", "unbox-crate", "🎁");
+  box.append(crate, h("p", "muted", "Opening…"));
+  ov.append(box);
+  document.body.append(ov);
+  setTimeout(() => {
+    box.textContent = "";
+    const secret = results.some(r => r.fig.r === "s");
+    box.append(h("h2", null, secret ? "✨ SECRET FIGURE! ✨" : results.length > 1 ? "Your haul" : (results[0].isNew ? "New figure!" : "Duplicate")));
+    const grid = h("div", "unbox-grid");
+    results.forEach(r => {
+      const wrap = h("div", "unbox-item");
+      wrap.append(makeFigCard(r.fig, 1));
+      wrap.append(h("div", "muted", r.isNew ? "NEW!" : `Duplicate: +${r.shards} shard${r.shards === 1 ? "" : "s"}`));
+      grid.append(wrap);
+    });
+    box.append(grid);
+    const b = h("button", "big-btn", "Nice!");
+    b.addEventListener("click", () => { ov.remove(); render(); });
+    box.append(b);
+  }, 900);
+}
+function doOpen(count, free) {
+  const results = [];
+  if (!free && game.iso < gachaCost() * count) { SFX.deny(); return; }
+  for (let i = 0; i < count; i++) {
+    const r = openBox(ui.gSeries, free);
+    if (!r) break;
+    results.push(r);
+  }
+  if (!results.length) { SFX.deny(); return; }
+  showUnbox(results);
+  render();
+}
+function buildGacha() {
+  const p = h("section", "panel");
+  p.append(h("h2", null, "Blind Boxes"));
+  p.append(h("p", "muted", "Tiny sealed boxes of tiny collectible figures. Pick a series and open a box: you get a free one every 30 minutes, or you can buy more with Isopods. Duplicates turn into Shards you can trade for a figure you're missing. Every figure you own boosts all production, and finishing a series gives a big bonus. Your collection is never reset."));
+  ui.gSeries = GACHA_SERIES[0].id;
+  ui.gInfo = h("div", "card");
+  p.append(ui.gInfo);
+  const sel = h("div", "btn-row");
+  ui.gSeriesBtns = GACHA_SERIES.map(se => {
+    const b = h("button", "plain");
+    b.addEventListener("click", () => { ui.gSeries = se.id; render(); });
+    sel.append(b);
+    return b;
+  });
+  p.append(h("h3", null, "Choose a series"), sel);
+  const row = h("div", "btn-row");
+  ui.gFree = h("button", "big-btn", "Open free box");
+  ui.gFree.addEventListener("click", () => doOpen(1, true));
+  ui.gOne = h("button", "big-btn");
+  ui.gOne.addEventListener("click", () => doOpen(1, false));
+  ui.gTen = h("button", "big-btn");
+  ui.gTen.addEventListener("click", () => doOpen(10, false));
+  row.append(ui.gFree, ui.gOne, ui.gTen);
+  p.append(row);
+  ui.gPity = h("p", "muted");
+  p.append(ui.gPity);
+  ui.gShelves = {};
+  GACHA_SERIES.forEach(se => {
+    p.append(h("h3", null, `${se.emoji} ${se.name}`));
+    const head = h("p", "muted");
+    const grid = h("div", "fig-grid");
+    ui.gShelves[se.id] = { head, cards: {} };
+    se.figs.forEach(f => {
+      const slot = h("div", "fig-slot");
+      const card = makeFigCard(f, 1);
+      const trade = h("button", "plain fig-trade");
+      trade.addEventListener("click", () => { if (tradeShards(f.id)) SFX.buy(); else SFX.deny(); render(); });
+      slot.append(card, trade);
+      grid.append(slot);
+      ui.gShelves[se.id].cards[f.id] = { slot, card, trade, tag: card.querySelector(".fig-rar"), name: card.querySelector(".fig-name"), emoji: card.querySelector(".fig-emoji"), f };
+    });
+    p.append(head, grid);
+  });
+  return p;
+}
+function updateGacha() {
+  const g = game.gacha, cost = gachaCost();
+  const nextTxt = g.free >= GACHA_FREE_CAP ? "free boxes full" : `next free box in ${fmtTime(Math.max(0, g.nextFree - game.clock))}`;
+  setText(ui.gInfo, `Free boxes: ${g.free}/${GACHA_FREE_CAP} (${nextTxt}) · Shards: ${g.shards} · Figures: ${gachaUnique()}/${GACHA_SERIES.reduce((n, se) => n + se.figs.length, 0)} · Boxes opened: ${g.opened} · Collection bonus: ALL production x${gachaMult().toFixed(2)}`);
+  GACHA_SERIES.forEach((se, i) => {
+    setText(ui.gSeriesBtns[i], `${se.emoji} ${se.name} (${seriesOwned(se)}/${se.figs.length})`);
+    setCls(ui.gSeriesBtns[i], "active-series", ui.gSeries === se.id);
+  });
+  setText(ui.gFree, `Open free box (${g.free})`);
+  setDisabled(ui.gFree, g.free < 1);
+  setText(ui.gOne, `Open 1 box · ${fmt(cost)} Isopods`);
+  setDisabled(ui.gOne, game.iso < cost);
+  setText(ui.gTen, `Open 10 boxes · ${fmt(cost * 10)} Isopods`);
+  setDisabled(ui.gTen, game.iso < cost * 10);
+  const pt = pityOf(ui.gSeries);
+  setText(ui.gPity, `Pity for this series: a Rare or better is guaranteed within ${Math.max(0, GACHA_PITY_R - pt.r)} boxes, and a SECRET within ${Math.max(0, GACHA_PITY_S - pt.s)}.`);
+  GACHA_SERIES.forEach(se => {
+    const sh = ui.gShelves[se.id];
+    setText(sh.head, `${seriesOwned(se)}/${se.figs.length} collected${seriesDone(se) ? " · SERIES COMPLETE: all production x" + GACHA_SERIES_BONUS : ""}`);
+    for (const id in sh.cards) {
+      const c = sh.cards[id];
+      const n = g.owned[id] || 0;
+      setCls(c.card, "missing", n < 1);
+      setText(c.emoji, n ? c.f.emoji : "❔");
+      setText(c.name, n ? c.f.name : "???");
+      setText(c.tag, GACHA_RARITY[c.f.r].name + (n > 1 ? ` · ×${n}` : ""));
+      const canTrade = n < 1;
+      setShow(c.trade, canTrade);
+      if (canTrade) {
+        setText(c.trade, `Trade ${GACHA_TRADE[c.f.r]} shards`);
+        setDisabled(c.trade, g.shards < GACHA_TRADE[c.f.r]);
+      }
+    }
+  });
+}
+
 // ---------- Tiny Room ----------
 // Aquatic bedroom: bunk bed (she sleeps up top), desk underneath with two monitors and the Empire terrarium,
 // Mars's tank and the empty fish tank along the opposite wall.
@@ -806,7 +1069,7 @@ const ROOM_SVG = `
     <rect x="160" y="118" width="90" height="7" rx="2" fill="#2a2a33"/>
     <circle cx="176" cy="121.5" r="1" fill="#555"/><circle cx="184" cy="121.5" r="1" fill="#555"/><circle cx="192" cy="121.5" r="1" fill="#555"/>
     <rect x="208" y="110" width="30" height="8" rx="3" fill="#2a2a33"/><rect x="214" y="116" width="18" height="2" fill="#ffe9a8"/>
-    <rect x="186" y="177" width="38" height="5" rx="1" fill="#1a1620"/><text x="205" y="181.5" font-size="4.5" fill="#6f8f5c" text-anchor="middle" font-family="sans-serif">THE EMPIRE</text>
+    <rect x="186" y="177" width="38" height="5" rx="1" fill="#1a1620"/><text x="205" y="181.5" font-size="4.5" fill="#6f8f5c" text-anchor="middle" font-family="sans-serif">SO BUG EVEN</text>
   </g>
 
   <!-- dresser along the other wall -->
@@ -994,6 +1257,7 @@ function updateHeader() {
   TABS.forEach(t => {
     const vis = t.show(game);
     setShow(ui.tabBtns[t.id], vis);
+    setCls(ui.tabBtns[t.id], "new", !!t.notify && vis && !game.tabSeen[t.id] && ui.tab !== t.id);
   });
   setCls(ui.tabBtns.parade, "alert", eyelinerGain() >= 1);
   setText($("#mute"), game.settings.muted ? "🔇" : "🔊");
@@ -1020,7 +1284,7 @@ function updateEvent() {
 // ---------- Top-level ----------
 function buildUI() {
   const nav = $("#tabs"), main = $("#panels");
-  const builders = { farm: buildFarm, room: buildRoom, shop: buildShop, gum: buildGum, sanc: buildSanctuary, fic: buildFic, missions: buildMissions, parade: buildParade, log: buildLog, settings: buildSettings };
+  const builders = { farm: buildFarm, room: buildRoom, gacha: buildGacha, shop: buildShop, gum: buildGum, sanc: buildSanctuary, fic: buildFic, bookmarks: buildBookmarks, missions: buildMissions, parade: buildParade, log: buildLog, diag: buildDiag, settings: buildSettings };
   TABS.forEach(t => {
     const b = h("button", "tab", t.label);
     b.addEventListener("click", () => selectTab(t.id));
@@ -1045,12 +1309,15 @@ function render() {
   switch (ui.tab) {
     case "farm": updateFarm(); break;
     case "room": updateRoom(); break;
+    case "gacha": updateGacha(); break;
     case "gum": updateGum(); break;
     case "sanc": updateSanctuary(); break;
     case "fic": updateFic(); break;
+    case "bookmarks": updateBookmarks(); break;
     case "missions": updateMissions(); break;
     case "parade": updateParade(); break;
     case "log": updateLog(); break;
+    case "diag": updateDiag(); break;
     case "settings": updateSettings(); break;
   }
   updateUpgradeBtns();

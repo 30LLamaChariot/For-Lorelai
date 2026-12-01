@@ -1,6 +1,6 @@
 "use strict";
 // ============================================================
-//  ISOPOD EMPIRE — boot, main loop, saving.
+//  SO BUG EVEN — boot, main loop, saving.
 // ============================================================
 
 (function boot() {
@@ -16,7 +16,7 @@
     story("start");
   }
   render();
-  if (welcome) showWelcomeBack(welcome);
+  showTitle(hadSave, () => { if (welcome) showWelcomeBack(welcome); });
 
   // Main loop. dt comes from the wall clock so throttled background tabs still catch up.
   let last = Date.now();
