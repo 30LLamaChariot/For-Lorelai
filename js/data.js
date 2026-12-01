@@ -111,13 +111,13 @@ U("gglo1", "gum", "Minty Fresh Isopods", "ALL production x2", "gum", 2e4, [["glo
 U("gglo2", "gum", "Candy Crush Mode", "ALL production x2", "gum", 5e5, [["global", "x", 2]], gumUnlocked);
 U("gglo3", "gum", "Sugar Daddy Log", "ALL production x3", "gum", 1e7, [["global", "x", 3]], gumUnlocked);
 
-// -- Binturong sanctuary (Popcorn Musk) --
+// -- Binturong sanctuary (Cuddles; internal id is still "musk") --
 const sancUnlocked = g => g.binturongs >= 1;
-U("mus1", "musk", "Fancier Fur", "Popcorn Musk production x2", "musk", 50, [["muskRate", "x", 2]], sancUnlocked);
-U("mus2", "musk", "Butter-Flavored Treats", "Popcorn Musk production x2", "musk", 600, [["muskRate", "x", 2]], sancUnlocked);
-U("mus3", "musk", "Industrial Popcorn Machine", "Popcorn Musk production x3", "musk", 8000, [["muskRate", "x", 3]], sancUnlocked);
-U("mus4", "musk", "Prehensile Tail Massage", "Musk bonus is 50% stronger", "musk", 300, [["muskPower", "x", 1.5]], sancUnlocked);
-U("mus5", "musk", "Scent Marking Seminar", "Musk bonus is 2x stronger", "musk", 5000, [["muskPower", "x", 2]], sancUnlocked);
+U("mus1", "musk", "Softer Fur", "Cuddle production x2", "musk", 50, [["muskRate", "x", 2]], sancUnlocked);
+U("mus2", "musk", "Kissy Treats", "Cuddle production x2", "musk", 600, [["muskRate", "x", 2]], sancUnlocked);
+U("mus3", "musk", "Hug Machine", "Cuddle production x3", "musk", 8000, [["muskRate", "x", 3]], sancUnlocked);
+U("mus4", "musk", "Tail Wraps", "Cuddle bonus is 50% stronger", "musk", 300, [["muskPower", "x", 1.5]], sancUnlocked);
+U("mus5", "musk", "Kisses On The Forehead", "Cuddle bonus is 2x stronger", "musk", 5000, [["muskPower", "x", 2]], sancUnlocked);
 U("mus6", "musk", "Neither Bear Nor Cat", "ALL production x2", "musk", 1000, [["global", "x", 2]], sancUnlocked);
 
 // -- Mando: Bounty Hunt (Beskar) --
@@ -157,7 +157,7 @@ const afterParade = g => g.stats.totalParades >= 1;
 U("aut_gens", "auto", "Autobuyer: Isopod Farm", "Automatically buys generators (toggle on the Farm tab)", "eye", 15, [["aGens", "b", 1]], afterParade);
 U("aut_shop", "auto", "Autobuyer: Upgrades", "Automatically buys Isopod upgrades (toggle on the Upgrades tab)", "eye", 40, [["aShop", "b", 1]], afterParade);
 U("aut_gum", "auto", "Autobuyer: Gum Factory", "Automatically buys factories and gum upgrades", "eye", 90, [["aGum", "b", 1]], afterParade);
-U("aut_sanc", "auto", "Autobuyer: Sanctuary", "Automatically buys binturongs and musk upgrades", "eye", 160, [["aSanc", "b", 1]], afterParade);
+U("aut_sanc", "auto", "Autobuyer: Sanctuary", "Automatically buys binturongs and cuddle upgrades", "eye", 160, [["aSanc", "b", 1]], afterParade);
 
 // -- Eyeliner tree (Black Parade). req = prerequisite id. --
 function E(id, name, desc, cost, fx, reqId, branch) {
@@ -224,7 +224,7 @@ const FANDOMS = [
   { id: "frank", name: "Frank Iero", emoji: "🔥", desc: "+5% scoop power per fic", titles: [
     "Frank Falls Off The Stage (Fluff)", "Frank And The Dog Who Loved Him", "Frank Wants To Fix The Van",
     "Frank Learns A New Chord", "Frank Has Too Much Energy: A Study", "Frank's Jacket Collection"] },
-  { id: "ray", name: "Ray Toro", emoji: "🎶", desc: "+5% Popcorn Musk production per fic", titles: [
+  { id: "ray", name: "Ray Toro", emoji: "🎶", desc: "+5% Cuddle production per fic", titles: [
     "Ray Plays A Solo For A Binturong", "Ray's Hair Gets Its Own Chapter", "Ray And The Quiet Evening",
     "Ray Fixes The Amp (Gently)", "Ray Teaches Guitar To Someone Small", "Ray Brings Snacks For Everyone"] },
   { id: "bob", name: "Bob Bryar", emoji: "🥁", desc: "+5% Void Dust income per fic", titles: [
@@ -257,7 +257,7 @@ const ACHIEVEMENTS = [];
 const STORY = {
   start: "You find a log in the backyard. There's something moving under it. Several somethings. Nobody else is going to look after them, so it's you.",
   gum: "Somebody left gum on the log. The isopods are weirdly into it. Is this healthy? (It's fine. Probably.)",
-  binturong: "A binturong wanders in. It smells like buttered popcorn. Nobody questions this.",
+  binturong: "A binturong wanders in and immediately wants a hug. Nobody questions this.",
   bp1: "Mascara runs. You raise your arm and count off the beat, and the whole empire falls in step behind you. You have marched before. Everything resets, but something remains: Eyeliner, and the muscle memory.",
   fic: "You open a blank document. The cursor blinks. The isopods lean in to read over your shoulder.",
   mission: "Two paths open: a bounty board, and a crack in the Void. The isopods look up at you expectantly. They only march where you lead.",
@@ -303,7 +303,7 @@ const TICKER = [
 // ---------- Mini-events ----------
 const EVENT_TYPES = [
   { id: "wild", emoji: "🐛", label: "Wild Isopod", weight: 6, test: () => true },
-  { id: "popcorn", emoji: "🍿", label: "Popcorn Cloud", weight: 3, test: g => g.binturongs >= 1 },
+  { id: "popcorn", emoji: "💋", label: "Kiss Shower", weight: 3, test: g => g.binturongs >= 1 },
   { id: "bubble", emoji: "🫧", label: "Chaos Gum Bubble", weight: 3, test: g => g.factories >= 1 },
   { id: "void", emoji: "🌀", label: "Void Rift", weight: 3, test: g => g.mission.choice === "void" || g.mission.choice === "both" },
   { id: "bookmark", emoji: "🔖", label: "New Chapter Alert (click for a Bookmark)", weight: 0, test: g => g.lifeIso >= FIC_UNLOCK && g.fic.total >= 1 },
@@ -329,40 +329,40 @@ const ABILITIES = [
   { id: "stampede", emoji: "🌊", name: "Isopod Stampede", cd: 240, desc: "Instantly gain 5 minutes of Isopod production.", test: g => g.lifeIso >= 1000 },
   { id: "pep", emoji: "📣", name: "Marching Cadence", cd: 150, desc: "You count the beat and the whole empire steps in time. ALL production x5 for 20s.", test: g => g.lifeIso >= 10000 },
   { id: "gum", emoji: "🫧", name: "Gum Frenzy", cd: 180, desc: "Instantly gain 2 minutes of Gum.", test: g => g.factories >= 1 },
-  { id: "serenade", emoji: "🎶", name: "Binturong Serenade", cd: 180, desc: "Instantly gain 2 minutes of Popcorn Musk.", test: g => g.binturongs >= 1 },
+  { id: "serenade", emoji: "🤗", name: "Group Hug", cd: 180, desc: "Instantly gain 2 minutes of Cuddles.", test: g => g.binturongs >= 1 },
 ];
 
-// ---------- Blind Box series (r: c = common, r = rare, s = secret/chase) ----------
+// ---------- Blind Box series: tiny figures of things from the Hot Topic wall (r: c = common, r = rare, s = secret/chase) ----------
 const GACHA_SERIES = [
-  { id: "s1", name: "Damp Dwellers", emoji: "🪵", color: "#6f8f5c", figs: [
-    { id: "s1a", name: "Log Lounger", emoji: "🪵", r: "c" },
-    { id: "s1b", name: "Banana Peel Bandit", emoji: "🍌", r: "c" },
-    { id: "s1c", name: "Basement Gremlin", emoji: "🕳️", r: "c" },
-    { id: "s1d", name: "Mulch Mascot", emoji: "🍂", r: "c" },
-    { id: "s1e", name: "Puddle Pal", emoji: "💧", r: "c" },
-    { id: "s1f", name: "Eyeliner Roly-Poly", emoji: "🖤", r: "r" },
-    { id: "s1g", name: "Band Kid Roly-Poly", emoji: "🎺", r: "r" },
-    { id: "s1h", name: "The Golden Roly-Poly", emoji: "🌟", r: "s" },
+  { id: "s1", name: "Front Of Store", emoji: "👕", color: "#c4122f", figs: [
+    { id: "s1a", name: "Graphic Tee", emoji: "👕", r: "c" },
+    { id: "s1b", name: "Studded Belt", emoji: "⛓️", r: "c" },
+    { id: "s1c", name: "Band Patch", emoji: "🧵", r: "c" },
+    { id: "s1d", name: "Enamel Pin", emoji: "📍", r: "c" },
+    { id: "s1e", name: "Lanyard", emoji: "🏷️", r: "c" },
+    { id: "s1f", name: "Limited Edition Hoodie", emoji: "🧥", r: "r" },
+    { id: "s1g", name: "Mystery Vinyl Figure", emoji: "🪆", r: "r" },
+    { id: "s1h", name: "The Employee Discount", emoji: "🎟️", r: "s" },
   ] },
-  { id: "s2", name: "Pets & Pals", emoji: "🦎", color: "#e3b341", figs: [
-    { id: "s2a", name: "Popcorn Binturong", emoji: "🍿", r: "c" },
-    { id: "s2b", name: "Sleepy Binturong", emoji: "😴", r: "c" },
-    { id: "s2c", name: "Cotton Candy Bubble", emoji: "🫧", r: "c" },
-    { id: "s2d", name: "Heat Lamp Snoozer", emoji: "💡", r: "c" },
-    { id: "s2e", name: "Treat Time Gecko", emoji: "🐛", r: "c" },
-    { id: "s2f", name: "Mars, Basking", emoji: "🦎", r: "r" },
-    { id: "s2g", name: "Gerald (Imaginary)", emoji: "🐟", r: "r" },
-    { id: "s2h", name: "Mars, Crowned", emoji: "👑", r: "s" },
+  { id: "s2", name: "Stockroom Finds", emoji: "📦", color: "#e3b341", figs: [
+    { id: "s2a", name: "Price Tag", emoji: "💲", r: "c" },
+    { id: "s2b", name: "Shipping Box", emoji: "📦", r: "c" },
+    { id: "s2c", name: "Box Cutter Sticker", emoji: "✂️", r: "c" },
+    { id: "s2d", name: "Freight Cart", emoji: "🛒", r: "c" },
+    { id: "s2e", name: "Sharpie", emoji: "🖊️", r: "c" },
+    { id: "s2f", name: "Overstock Plush", emoji: "🧸", r: "r" },
+    { id: "s2g", name: "Sealed Blind Box", emoji: "🎁", r: "r" },
+    { id: "s2h", name: "The Back Room Cat", emoji: "🐈‍⬛", r: "s" },
   ] },
-  { id: "s3", name: "Midnight Parade", emoji: "🖤", color: "#c4122f", figs: [
-    { id: "s3a", name: "Tiny Drum Major", emoji: "🥁", r: "c" },
-    { id: "s3b", name: "Parade Banner", emoji: "🚩", r: "c" },
-    { id: "s3c", name: "Sugar Rush Sprinter", emoji: "🍬", r: "c" },
-    { id: "s3d", name: "Beskar Roly", emoji: "🛡️", r: "c" },
-    { id: "s3e", name: "Fanfic Goblin", emoji: "✍️", r: "c" },
-    { id: "s3f", name: "Void Dust Dreamer", emoji: "🌀", r: "r" },
-    { id: "s3g", name: "Killjoy Isopod", emoji: "🔥", r: "r" },
-    { id: "s3h", name: "The Whole Marching Band", emoji: "🎶", r: "s" },
+  { id: "s3", name: "After Hours", emoji: "🌙", color: "#6f8f5c", figs: [
+    { id: "s3a", name: "Name Tag", emoji: "📛", r: "c" },
+    { id: "s3b", name: "Register Receipt", emoji: "🧾", r: "c" },
+    { id: "s3c", name: "Break Room Coffee", emoji: "☕", r: "c" },
+    { id: "s3d", name: "Mall Soft Pretzel", emoji: "🥨", r: "c" },
+    { id: "s3e", name: "Closing Shift Playlist", emoji: "🎧", r: "c" },
+    { id: "s3f", name: "Black Nail Polish", emoji: "💅", r: "r" },
+    { id: "s3g", name: "Studded Choker", emoji: "🖤", r: "r" },
+    { id: "s3h", name: "Employee Of The Month", emoji: "🏆", r: "s" },
   ] },
 ];
 const GACHA_FIGS = {};

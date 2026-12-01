@@ -261,7 +261,7 @@ function spendCur(cur, amt) {
     case "beskar": game.mission.mando.beskar -= amt; break; case "ducats": game.mission.void.ducats -= amt; break;
   }
 }
-const CUR_NAMES = { iso: "Isopods", gum: "Gum", musk: "Musk", eye: "Eyeliner", kj: "Killjoys", kudos: "Kudos", beskar: "Beskar", ducats: "Ducats" };
+const CUR_NAMES = { iso: "Isopods", gum: "Gum", musk: "Cuddles", eye: "Eyeliner", kj: "Killjoys", kudos: "Kudos", beskar: "Beskar", ducats: "Ducats" };
 
 // ---------- Income ----------
 function addIso(x) { game.iso += x; game.runIso += x; game.lifeIso += x; }
@@ -532,14 +532,14 @@ function diagReport() {
   L.push("-- Multipliers (all production) --");
   n("Total", "x" + f(prodMult()));
   n("Upgrades (global)", "x" + f(fx.global)); n("Eyeliner", "x" + f(eyeMult())); n("Killjoys", "x" + f(kjMult()));
-  n("Mission mastery", "x" + f(masteryMult())); n("Musk", "x" + f(muskMult())); n("Frame parts", "x" + f(partsMult()));
+  n("Mission mastery", "x" + f(masteryMult())); n("Cuddles", "x" + f(muskMult())); n("Frame parts", "x" + f(partsMult()));
   n("Mars", "x" + f(marsMult())); n("Fish tank", "x" + f(tankMult())); n("Blind boxes", "x" + f(gachaMult()));
   n("Gerard fics", "x" + f(ficBonus("gerard"))); n("Buffs (temporary)", "x" + f(buffMult()) + (sugarActive() ? `  Sugar Rush x${fx.sugarMult}` : ""));
   n("Low / high generators", `x${f(fx.lowgens)} / x${f(fx.highgens)}`);
   L.push("");
   L.push("-- Other currencies --");
   n("Gum", `${fmt(game.gum)} (+${f(gumPerSec())}/s), factories ${game.factories}`);
-  n("Musk", `${f(game.musk)} (+${f(muskPerSec())}/s), binturongs ${game.binturongs}`);
+  n("Cuddles", `${f(game.musk)} (+${f(muskPerSec())}/s), binturongs ${game.binturongs}`);
   n("Beskar (run)", `${fmt(game.mission.mando.beskar)} / earned ${fmt(game.mission.mando.total)} of ${fmt(MANDO_GOAL)}  mastered: ${game.mastered.mando}`);
   n("Ducats / frame parts", `${fmt(game.mission.void.ducats)} / ${partsHeld()}/${VOID_PARTS}  mastered: ${game.mastered.void}`);
   n("Words / Kudos / Bookmarks", `${fmt(game.fic.words)} / ${f(game.fic.kudos)} / ${game.fic.bookmarks}`);
@@ -669,7 +669,7 @@ function catchEvent() {
     case "popcorn": {
       const a = Math.max(muskPerSec() * 60, 5) * p; game.musk += a;
       game.buffs.push({ id: "popcorn", until: game.clock + 15, x: 3 });
-      msg = `Popcorn Cloud! +${fmt(a, true)} Musk and x3 production for 15s.`; break;
+      msg = `Kiss Shower! +${fmt(a, true)} Cuddles and x3 production for 15s.`; break;
     }
     case "bubble": { const a = Math.max(gumPerSec() * 45, 20) * p; game.gum += a; msg = `Chaos Gum Bubble! +${fmt(a)} Gum.`; break; }
     case "void": { const a = voidRate() * 90 * p; game.mission.void.traces += a; msg = `Void Rift! +${fmt(a)} Void Dust.`; break; }
@@ -696,7 +696,7 @@ function useAbility(id) {
     case "stampede": { const v = Math.max(isoPerSec() * 300, 50); addIso(v); msg = `Stampede! +${fmt(v)} Isopods.`; break; }
     case "pep": game.buffs.push({ id: "pep", until: game.clock + 20, x: 5 }); msg = "Pep Rally! ALL production x5 for 20s."; break;
     case "gum": { const v = Math.max(gumPerSec() * 120, 20); game.gum += v; msg = `Gum Frenzy! +${fmt(v)} Gum.`; break; }
-    case "serenade": { const v = Math.max(muskPerSec() * 120, 2); game.musk += v; msg = `Serenade! +${fmt(v, true)} Musk.`; break; }
+    case "serenade": { const v = Math.max(muskPerSec() * 120, 2); game.musk += v; msg = `Group Hug! +${fmt(v, true)} Cuddles.`; break; }
   }
   game.abil[id] = game.clock + a.cd;
   sfx("catch");

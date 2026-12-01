@@ -46,7 +46,7 @@ const TABS = [
   { id: "gacha", notify: true, label: "🎁 Blind Boxes", show: () => gachaOn() },
   { id: "shop", notify: true, label: "🛒 Upgrades", show: g => g.lifeIso >= 100 },
   { id: "gum", notify: true, label: "🫧 Gum Factory", show: g => g.lifeIso >= 1000 || g.factories > 0 },
-  { id: "sanc", notify: true, label: "🍿 Sanctuary", show: g => g.lifeIso >= 1e5 || g.binturongs > 0 },
+  { id: "sanc", notify: true, label: "🥰 Sanctuary", show: g => g.lifeIso >= 1e5 || g.binturongs > 0 },
   { id: "fic", notify: true, label: "✍️ AO3 Fanfic", show: g => g.lifeIso >= FIC_UNLOCK || g.fic.total > 0 },
   { id: "bookmarks", notify: true, label: "🔖 Bookmarks", show: g => g.lifeIso >= FIC_UNLOCK || g.fic.total > 0 },
   { id: "missions", notify: true, label: "🎯 Missions", show: g => g.stats.totalParades >= 1 },
@@ -281,9 +281,9 @@ function updateGum() {
 function buildSanctuary() {
   const p = h("section", "panel");
   p.append(h("h2", null, "Binturong Sanctuary"));
-  p.append(h("p", "muted", "Binturongs smell like buttered popcorn. Their musk makes every isopod feel brave. Spending Musk lowers the bonus, so spend wisely."));
+  p.append(h("p", "muted", "Binturongs are neither bears nor cats, but they are excellent at hugs. Every cuddle and kiss makes the isopods feel braver. Spending Cuddles lowers the bonus, so spend wisely."));
   p.append(buildQtyBar());
-  ui.bintRow = makeBuyRow("Binturong", "Neither a bear nor a cat. Costs Gum. Produces Popcorn Musk.");
+  ui.bintRow = makeBuyRow("Binturong", "Neither a bear nor a cat. Costs Gum. Produces Cuddles.");
   ui.bintRow.btn.addEventListener("click", () => { if (buyBinturong(ui.qty)) SFX.buy(); else SFX.deny(); render(); });
   p.append(ui.bintRow.row);
   ui.muskInfo = h("div", "card");
@@ -297,11 +297,11 @@ function updateSanctuary() {
   const r = ui.bintRow;
   const n = Math.max(1, buyCount(ui.qty, geoMax(BINTURONG.c0, BINTURONG.r, game.binturongs, game.gum)));
   setText(r.title, `Binturong  ×${fmt(game.binturongs)}`);
-  setText(r.stats, `makes ${fmt(muskPerSec(), true)} Musk/s total`);
+  setText(r.stats, `makes ${fmt(muskPerSec(), true)} Cuddles/s total`);
   setText(r.label, qtyLabel(n, ui.qty));
   setText(r.cost, fmt(geoCost(BINTURONG.c0, BINTURONG.r, game.binturongs, n)) + " Gum");
   setDisabled(r.btn, game.gum < binturongCost());
-  setText(ui.muskInfo, `Popcorn Musk: ${fmt(game.musk, true)} → all production x${muskMult().toFixed(2)}`);
+  setText(ui.muskInfo, `Cuddles: ${fmt(game.musk, true)} → all production x${muskMult().toFixed(2)}`);
 }
 
 // ---------- Fanfic Archive ----------
@@ -696,7 +696,7 @@ const TUTORIAL = [
     "Blind Boxes: open collectible figure boxes (one free every 30 minutes) to build a collection that boosts everything.",
     "Abilities live in the sidebar. Press them whenever they're ready; the cooldowns keep running while you're away." ] },
   { title: "Gum, binturongs and bubbles", lines: [
-    "Gum Factories make Gum. Spend Gum on Sugar Rush (a big temporary boost) and on binturongs, which make Popcorn Musk. Musk boosts all production, but spending it lowers the bonus.",
+    "Gum Factories make Gum. Spend Gum on Sugar Rush (a big temporary boost) and on binturongs, which make Cuddles. Cuddles boost all production, but spending it lowers the bonus.",
     "Bubbles sometimes float onto the screen. Click them quickly for free rewards." ] },
   { title: "Black Parade and beyond", lines: [
     "Reach 1 billion Isopods in one run and you can lead a Black Parade: the run resets, and you earn Eyeliner, which permanently boosts you and buys things from a tree. Autobuyers there rebuy your tabs after every reset.",
@@ -796,7 +796,7 @@ function showWelcomeBack(r, title, intro, buttonText) {
   const items = [];
   if (r.iso > 0) items.push(`+${fmt(r.iso)} Isopods`);
   if (r.gum > 0) items.push(`+${fmt(r.gum)} Gum`);
-  if (r.musk > 0) items.push(`+${fmt(r.musk, true)} Musk`);
+  if (r.musk > 0) items.push(`+${fmt(r.musk, true)} Cuddles`);
   if (r.beskar > 0) items.push(`+${fmt(r.beskar)} Beskar`);
   if (r.ducats > 0) items.push(`+${fmt(r.ducats)} Ducats`);
   if (r.words > 0) items.push(`+${fmt(r.words)} Words`);
@@ -913,7 +913,7 @@ function doOpen(count, free) {
 function buildGacha() {
   const p = h("section", "panel");
   p.append(h("h2", null, "Blind Boxes"));
-  p.append(h("p", "muted", "Tiny sealed boxes of tiny collectible figures. Pick a series and open a box: you get a free one every 30 minutes, or you can buy more with Isopods. Duplicates turn into Shards you can trade for a figure you're missing. Every figure you own boosts all production, and finishing a series gives a big bonus. Your collection is never reset."));
+    p.append(h("p", "muted", "Blind boxes straight off the Hot Topic wall: tiny collectible figures of tiny Hot Topic things. Pick a series and open a box. You get a free one every 30 minutes, or you can buy more with Isopods. Duplicates turn into Shards you can trade for a figure you're missing. Every figure you own boosts all production, and finishing a series gives a big bonus. Your collection is never reset."));
   ui.gSeries = GACHA_SERIES[0].id;
   ui.gInfo = h("div", "card");
   p.append(ui.gInfo);
@@ -1212,7 +1212,7 @@ function updateRoom() {
 const CHIPS = [
   { id: "iso", label: "Isopods", show: () => true, val: () => fmt(game.iso), rate: () => `${fmt(isoPerSec(), true)}/s` },
   { id: "gum", label: "Gum", show: g => g.factories > 0 || g.gum > 0, val: () => fmt(game.gum), rate: () => `${fmt(gumPerSec(), true)}/s` },
-  { id: "musk", label: "Musk", show: g => g.binturongs > 0, val: () => fmt(game.musk, true), rate: () => `${fmt(muskPerSec(), true)}/s` },
+  { id: "musk", label: "Cuddles", show: g => g.binturongs > 0, val: () => fmt(game.musk, true), rate: () => `${fmt(muskPerSec(), true)}/s` },
   { id: "words", label: "Words", show: () => ficOn(), val: () => fmt(game.fic.words), rate: () => `${fmt(wordsPerSec(), true)}/s` },
   { id: "bookmarks", label: "Bookmarks", show: g => ficOn() && (g.fic.bookmarks > 0 || g.fic.total > 0), val: () => fmt(game.fic.bookmarks), rate: () => "" },
   { id: "kudos", label: "Kudos", show: g => ficOn() && g.fic.total > 0, val: () => fmt(game.fic.kudos), rate: () => `${fmt(kudosPerSec(), true)}/s` },
