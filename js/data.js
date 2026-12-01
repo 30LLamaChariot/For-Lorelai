@@ -41,11 +41,11 @@ const BOUNTIES = [
   { id: "h", name: "Hard Bounty", dur: 180, reward: 250, chance: 0.6, flavor: "Small, green, big ears. Nothing else is known." },
 ];
 const PARTS = ["Head", "Body", "Arms", "Legs", "Core", "Blueprint"];
-const RELIC_COST = 300;
-const RELIC_COST_RADIANT = 900;
+const RELIC_COST = 150;
+const RELIC_COST_RADIANT = 450;
 const RELIC_ODDS = { n: [0.7, 0.25, 0.05], r: [0.25, 0.45, 0.3] };
 const RELIC_DUCATS = [10, 30, 400]; // common, uncommon, duplicate rare
-const VOID_BASE_RATE = 0.15;           // Void Dust per second before upgrades
+const VOID_BASE_RATE = 0.3;           // Void Dust per second before upgrades
 
 // ---------- Upgrades ----------
 // fx: [stat, op, value]. op: "x" multiply, "+" add, "b" set true.
@@ -258,7 +258,7 @@ const STORY = {
   start: "You find a log in the backyard. There's something moving under it. Several somethings. Nobody else is going to look after them, so it's you.",
   gum: "Somebody left gum on the log. The isopods are weirdly into it. Is this healthy? (It's fine. Probably.)",
   binturong: "A binturong wanders in and immediately wants a hug. Nobody questions this.",
-  bp1: "Mascara runs. You raise your arm and count off the beat, and the whole empire falls in step behind you. You have marched before. Everything resets, but something remains: Eyeliner, and the muscle memory.",
+  bp1: "Mascara runs. You raise your arm and count off the beat, and the whole colony falls in step behind you. You have marched before. Everything resets, but something remains: Eyeliner, and the muscle memory.",
   fic: "You open a blank document. The cursor blinks. The isopods lean in to read over your shoulder.",
   mission: "Two paths open: a bounty board, and a crack in the Void. The isopods look up at you expectantly. They only march where you lead.",
   mastery1: "One mission mastered. The isopods have learned something. Probably.",
@@ -286,7 +286,7 @@ const TICKER = [
   "Disenchanted? Never. We have a gecko.",
   "Killjoys, make some noise. Quietly. Mars is basking.",
   "Dead! Is not how the isopods feel. They feel well-moisturized.",
-  "Welcome back, Lorelai. The empire kept the lights damp for you.",
+  "Welcome back, Lorelai. The isopods kept the lights damp for you.",
   "Vampires will never hurt you. Neither will binturongs. Probably.",
   "Not the end, not even close. Plenty of log left.",
   "You're not alone. There are literally millions of isopods.",
@@ -295,7 +295,7 @@ const TICKER = [
   "Mars looked at the empty fish tank and sighed in gecko.",
   "May your eyeliner be sharp and your terrariums humid.",
   "Left, right, left, tiny leg, tiny leg, tiny leg, tiny leg. You taught them that.",
-  "Band kid energy: you count in the whole empire and they actually listen.",
+  "Band kid energy: you count in the whole colony and they actually listen.",
   "Eyes up, toes pointed, isopods in a straight line. Somebody remembers marching band.",
   "Every parade needs someone at the front. It's you. It was always you.",
 ];
@@ -327,7 +327,7 @@ const TANK_STEPS = [
 const ABILITIES = [
   { id: "frenzy", emoji: "👆", name: "Scoop Frenzy", cd: 90, desc: "Scooping goes wild: +20 auto-scoops per second for 15s, even without the autoclicker.", test: g => g.lifeIso >= 200 },
   { id: "stampede", emoji: "🌊", name: "Isopod Stampede", cd: 240, desc: "Instantly gain 5 minutes of Isopod production.", test: g => g.lifeIso >= 1000 },
-  { id: "pep", emoji: "📣", name: "Marching Cadence", cd: 150, desc: "You count the beat and the whole empire steps in time. ALL production x5 for 20s.", test: g => g.lifeIso >= 10000 },
+  { id: "pep", emoji: "📣", name: "Marching Cadence", cd: 150, desc: "You count the beat and the whole colony steps in time. ALL production x5 for 20s.", test: g => g.lifeIso >= 10000 },
   { id: "gum", emoji: "🫧", name: "Gum Frenzy", cd: 180, desc: "Instantly gain 2 minutes of Gum.", test: g => g.factories >= 1 },
   { id: "serenade", emoji: "🤗", name: "Group Hug", cd: 180, desc: "Instantly gain 2 minutes of Cuddles.", test: g => g.binturongs >= 1 },
 ];

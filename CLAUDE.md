@@ -1,6 +1,6 @@
 # So Bug Even
 
-A personalized, multi-hour incremental (idle) game titled **So Bug Even** (formerly "Isopod Empire"; the save key and folder keep the old name so saves survive) built as a gift for Lorelai. Plain HTML, CSS, and JavaScript — no dependencies and no build step; just open `index.html` in a browser. Theme: isopods, binturongs, gum, My Chemical Romance, The Mandalorian, Warframe. Dark "Black Parade" palette (ink black, bone white, blood red, gold).
+A personalized, multi-hour incremental (idle) game titled **So Bug Even** (the localStorage save key keeps its original name so existing saves survive) built as a gift for Lorelai. Plain HTML, CSS, and JavaScript — no dependencies and no build step; just open `index.html` in a browser. Theme: isopods, binturongs, gum, My Chemical Romance, The Mandalorian, Warframe. Dark "Black Parade" palette (ink black, bone white, blood red, gold).
 
 The whole game builds toward one real-life payoff: the **Final Upgrade** reveals a secret word (the key to an IRL puzzle). Letters are teased progressively via milestones.
 
@@ -32,7 +32,7 @@ Scripts are classic (non-module) and share globals; load order is config → dat
 - All mutable state lives in the single `game` object (`newGame()` in `engine.js`); costs/rates/multipliers are derived (`computeFx` aggregates owned upgrades into `fx`), never stored. Upgrades are looked up via `UP_BY_ID`; `game.up[id]` marks ownership.
 - Upgrade `kind` decides reset scope: `shop/gum/musk/mando/void` reset every Black Parade; `eye` and `fic` reset on Danger Days; `kj` never.
 - `engine.js` must stay DOM-free; it talks to the UI through the `hooks` object. UI click handlers must end with `render()`.
-- Save key: `isopod-empire-save-v1` (localStorage, every 5s, on hide/unload). Changing `newGame()` shape is safe: saves are merged onto fresh defaults.
+- Save key: `isopod-empire-save-v1` (legacy name; do not change or saves are lost) (localStorage, every 5s, on hide/unload). Changing `newGame()` shape is safe: saves are merged onto fresh defaults.
 - Browser-console helpers: `dbg.warp(seconds)`, `dbg.give("iso", 1e12)` (currencies: iso gum musk eye kj beskar ducats), `dbg.state()`.
 
 ## Testing note

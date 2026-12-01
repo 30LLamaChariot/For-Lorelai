@@ -179,7 +179,7 @@ function buildFarm() {
   fin.append(ui.finalBar, ui.finalText, ui.finalBtn);
   p.append(fin);
 
-  p.append(h("p", "muted", "You're the one doing the work. Scoop, buy, and keep the whole empire in step."));
+  p.append(h("p", "muted", "You're the one doing the work. Scoop, buy, and keep the whole colony in step."));
   const scoopCard = h("div", "scoop-card");
   ui.scoopBtn = h("button", "scoop");
   ui.scoopBtn.setAttribute("aria-label", "Scoop an isopod");
@@ -993,7 +993,7 @@ function updateGacha() {
 }
 
 // ---------- Tiny Room ----------
-// Aquatic bedroom: bunk bed (she sleeps up top), desk underneath with two monitors and the Empire terrarium,
+// Aquatic bedroom: bunk bed (she sleeps up top), desk underneath with two monitors and the isopod terrarium,
 // Mars's tank and the empty fish tank along the opposite wall.
 const ROOM_SVG = `
 <svg viewBox="0 0 560 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lorelai's tiny room">
@@ -1054,8 +1054,8 @@ const ROOM_SVG = `
   <!-- chair -->
   <rect x="104" y="200" width="42" height="40" rx="12" fill="#1c1c26"/><rect x="120" y="204" width="10" height="32" rx="4" fill="#c4122f"/>
 
-  <!-- The Empire (terrarium on the desk) -->
-  <g id="empire">
+  <!-- Isopod terrarium on the desk -->
+  <g id="terrarium">
     <polygon points="196,124 232,124 250,176 178,176" fill="url(#lampG)"/>
     <rect x="164" y="124" width="82" height="52" fill="url(#terraG)"/>
     <path d="M165 160q10-5 20 0t20 0t20 0t20 0v16h-80z" fill="#5a4130"/>
@@ -1120,7 +1120,7 @@ function svgShow(e, on) { if (e._s !== on) { e._s = on; e.toggleAttribute("hidde
 function buildRoom() {
   const p = h("section", "panel");
   p.append(h("h2", null, "Lorelai's Tiny Room"));
-  p.append(h("p", "muted", "Top bunk is for sleeping. The desk underneath is where the real work happens: two monitors, one terrarium, and an empire."));
+  p.append(h("p", "muted", "Top bunk is for sleeping. The desk underneath is where the real work happens: two monitors, one terrarium, and a colony of isopods."));
   const scene = h("div", "room-scene");
   scene.innerHTML = ROOM_SVG;
   p.append(scene);
@@ -1172,7 +1172,7 @@ function buildRoom() {
 }
 function updateRoom() {
   const r = ui.room;
-  // The Empire fills up as it grows.
+  // The terrarium fills up as it grows.
   const n = Math.min(14, Math.floor(Math.log10(game.lifeIso + 1) * 1.2));
   r.dots.forEach((d, i) => svgShow(d, i < n));
   // Fish tank stages.
