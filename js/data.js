@@ -24,7 +24,7 @@ const GEN_NAMES = [
 ];
 const GENS = GEN_NAMES.map(([name, desc], i) => {
   // Tiers 9+ are filled in below.
-  const base = [0.1, 1, 8, 47, 260, 1400, 7800, 44000][i] || 0;
+  const base = [0.3, 3, 24, 141, 260, 1400, 7800, 44000][i] || 0;
   const cost = [15, 100, 1100, 12000, 130000, 1.4e6, 2e7, 3.3e8][i] || 0;
   return { name, desc, base, cost };
 });
@@ -148,10 +148,10 @@ U("void_g2", "void", "Void Amp", "ALL production x3", "ducats", 20000, [["global
 
 // -- Autobuyers (kind "auto": bought with Eyeliner, never reset). Each rebuys its tab after every reset. --
 const afterParade = g => g.stats.totalParades >= 1;
-U("aut_gens", "auto", "Autobuyer: Isopod Farm", "Automatically buys generators (toggle on the Farm tab)", "eye", 2, [["aGens", "b", 1]], afterParade);
-U("aut_shop", "auto", "Autobuyer: Upgrades", "Automatically buys Isopod upgrades (toggle on the Upgrades tab)", "eye", 4, [["aShop", "b", 1]], afterParade);
-U("aut_gum", "auto", "Autobuyer: Gum Factory", "Automatically buys factories and gum upgrades", "eye", 6, [["aGum", "b", 1]], afterParade);
-U("aut_sanc", "auto", "Autobuyer: Sanctuary", "Automatically buys binturongs and musk upgrades", "eye", 8, [["aSanc", "b", 1]], afterParade);
+U("aut_gens", "auto", "Autobuyer: Isopod Farm", "Automatically buys generators (toggle on the Farm tab)", "eye", 15, [["aGens", "b", 1]], afterParade);
+U("aut_shop", "auto", "Autobuyer: Upgrades", "Automatically buys Isopod upgrades (toggle on the Upgrades tab)", "eye", 40, [["aShop", "b", 1]], afterParade);
+U("aut_gum", "auto", "Autobuyer: Gum Factory", "Automatically buys factories and gum upgrades", "eye", 90, [["aGum", "b", 1]], afterParade);
+U("aut_sanc", "auto", "Autobuyer: Sanctuary", "Automatically buys binturongs and musk upgrades", "eye", 160, [["aSanc", "b", 1]], afterParade);
 
 // -- Eyeliner tree (Black Parade). req = prerequisite id. --
 function E(id, name, desc, cost, fx, reqId, branch) {
@@ -319,7 +319,7 @@ const TANK_STEPS = [
 // ---------- Abilities (on cooldown) ----------
 // effect logic lives in engine.js useAbility(); cd is in seconds of game time.
 const ABILITIES = [
-  { id: "frenzy", emoji: "👆", name: "Scoop Frenzy", cd: 90, desc: "Scooping x10 for 15s. Autoclicker included.", test: g => g.lifeIso >= 200 },
+  { id: "frenzy", emoji: "👆", name: "Scoop Frenzy", cd: 90, desc: "Scooping goes wild: +20 auto-scoops per second for 15s, even without the autoclicker.", test: g => g.lifeIso >= 200 },
   { id: "stampede", emoji: "🌊", name: "Isopod Stampede", cd: 240, desc: "Instantly gain 5 minutes of Isopod production.", test: g => g.lifeIso >= 1000 },
   { id: "pep", emoji: "📣", name: "Marching Cadence", cd: 150, desc: "You count the beat and the whole empire steps in time. ALL production x5 for 20s.", test: g => g.lifeIso >= 10000 },
   { id: "gum", emoji: "🫧", name: "Gum Frenzy", cd: 180, desc: "Instantly gain 2 minutes of Gum.", test: g => g.factories >= 1 },

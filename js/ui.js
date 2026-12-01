@@ -33,7 +33,7 @@ const ISOPOD_SVG = `
 const ui = {
   tab: "farm", qty: 1,
   tabBtns: {}, panels: {}, chips: {},
-  gens: [], upBtns: [], autoToggles: [], writing: false, holdT: 0,
+  gens: [], upBtns: [], autoToggles: [], buyAlls: [], autoVis: 0, writing: false, holdT: 0,
   letters: null, lettersSig: "",
   evEl: null, evKey: null,
   tickerTimer: 0,
@@ -43,7 +43,6 @@ const ui = {
 const TABS = [
   { id: "farm", label: "🪵 Isopod Farm", show: () => true },
   { id: "room", label: "🛏️ Tiny Room", show: () => true },
-  { id: "abil", label: "⚡ Abilities", show: g => g.lifeIso >= 200 },
   { id: "shop", label: "🛒 Upgrades", show: g => g.lifeIso >= 100 },
   { id: "gum", label: "🫧 Gum Factory", show: g => g.lifeIso >= 1000 || g.factories > 0 },
   { id: "sanc", label: "🍿 Sanctuary", show: g => g.lifeIso >= 1e5 || g.binturongs > 0 },
@@ -146,6 +145,22 @@ function updateQtyBars() {
   document.querySelectorAll(".qty-btn").forEach(b => setCls(b, "active", b._q === ui.qty));
 }
 
+// ---------- Visible auto-scoops (called every frame by the main loop) ----------
+function showAutoClicks(dt) {
+  const rate = autoRate();
+  setCls(ui.scoopBtn.parentNode, "frenzy", game.buffs.some(b => b.ac));
+  if (ui.tab !== "farm" || rate <= 0 || document.hidden) { ui.autoVis = 0; return; }
+  ui.autoVis += rate * dt;
+  const n = Math.min(2, Math.floor(ui.autoVis));   // at most 2 visible taps per frame; the rest still counts, just isn't drawn
+  ui.autoVis -= Math.floor(ui.autoVis);
+  if (n < 1) return;
+  const r = ui.scoopBtn.getBoundingClientRect();
+  for (let i = 0; i < n; i++) {
+    floatText(r.left + r.width * (0.2 + Math.random() * 0.6), r.top + r.height * (0.1 + Math.random() * 0.4), "+" + fmt(autoClickValue(), true));
+  }
+  ui.scoopBtn.classList.remove("tap"); void ui.scoopBtn.offsetWidth; ui.scoopBtn.classList.add("tap");
+}
+
 // ---------- Farm ----------
 function buildFarm() {
   const p = h("section", "panel");
@@ -207,7 +222,7 @@ function updateFarm() {
     const vis = game.gens[i] < genCap(i) && (i === 0 || game.gens[i] > 0 || game.runIso >= g.cost * 0.3);
     setShow(r.row, vis);
     if (!vis) return;
-    const afford = Math.min(genLeft(i), geoMax(g.cost, COST_GROWTH, game.gens[i], game.iso));
+    const afford = Math.min(genLeft(i), genMax(i, game.iso));
     const n = Math.max(1, buyCount(ui.qty, afford));
     setText(r.title, `${g.name}  ×${fmt(game.gens[i])} / ${genCap(i)}`);
     const per = genRate(i) * prodMult();
@@ -237,7 +252,7 @@ function buildGum() {
   rush.append(ui.rushInfo, ui.rushBar, ui.rushBtn);
   p.append(rush);
   p.append(h("h3", null, "Gum Shop"));
-  p.append(upgradeList(["gum"]));
+  p.append(buyAllBtn(["gum"], "gum"), upgradeList(["gum"]));
   addAutoToggle(p, "gum", "aGum", "Gum Factory");
   return p;
 }
@@ -270,7 +285,7 @@ function buildSanctuary() {
   ui.muskInfo = h("div", "card");
   p.append(ui.muskInfo);
   p.append(h("h3", null, "Sanctuary Upgrades"));
-  p.append(upgradeList(["musk"]));
+  p.append(buyAllBtn(["musk"], "sanc"), upgradeList(["musk"]));
   addAutoToggle(p, "sanc", "aSanc", "Sanctuary");
   return p;
 }
@@ -334,7 +349,7 @@ function buildFic() {
   p.append(ui.readBtns_wrap);
 
   p.append(h("h3", null, "Archive Upgrades"));
-  p.append(upgradeList(["fic"]));
+  p.append(buyAllBtn(["fic"], "fic"), upgradeList(["fic"]));
   return p;
 }
 function updateFic() {
@@ -369,7 +384,7 @@ function buildShop() {
   const p = h("section", "panel");
   p.append(h("h2", null, "Upgrades"));
   p.append(h("p", "muted", "Each one is a little bit stupid, and a lot useful. These reset on every Black Parade."));
-  p.append(upgradeList(["shop"]));
+  p.append(buyAllBtn(["shop"], "shop"), upgradeList(["shop"]));
   addAutoToggle(p, "shop", "aShop", "Upgrades");
   return p;
 }
@@ -418,7 +433,7 @@ function buildMissions() {
   }
   m.append(jl);
   m.append(h("h4", null, "Beskar Armory"));
-  m.append(upgradeList(["mando"]));
+  m.append(buyAllBtn(["mando"], "missions"), upgradeList(["mando"]));
   p.append(m);
 
   // void
@@ -435,7 +450,7 @@ function buildMissions() {
   ui.partEls = PARTS.slice(0, VOID_PARTS).map(n => { const d = h("div", "part", n); ui.partsGrid.append(d); return d; });
   v.append(ui.partsGrid);
   v.append(h("h4", null, "Void Vendor"));
-  v.append(upgradeList(["void"]));
+  v.append(buyAllBtn(["void"], "missions"), upgradeList(["void"]));
   p.append(v);
   return p;
 }
@@ -663,36 +678,54 @@ function showFinal() {
   showModal("🎉 You did it, Lorelai 🎉", [FINAL_MESSAGE, word, h("p", "muted", "(This is your key. Keep it safe.)")], "Keep playing", "final");
 }
 
-// ---------- Abilities ----------
-function buildAbil() {
-  const p = h("section", "panel");
-  p.append(h("h2", null, "Abilities"));
-  p.append(h("p", "muted", "Big buttons with cooldowns. Use them whenever they're ready; the timers keep running while you're away."));
+// ---------- Ability bar (always visible, in the sidebar) ----------
+function buildAbilBar() {
+  const bar = $("#abilbar");
+  bar.append(h("div", "abilbar-title", "Abilities"));
   ui.abil = {};
-  const grid = h("div", "abil-grid");
   ABILITIES.forEach(a => {
     const b = h("button", "abil");
-    const name = h("span", "up-name", `${a.emoji} ${a.name}`);
-    const desc = h("span", "up-desc", a.desc);
-    const state = h("span", "up-cost");
-    b.append(name, desc, state);
+    b.title = `${a.name}: ${a.desc}`;
+    const fill = h("span", "abil-fill");
+    const icon = h("span", "abil-icon", a.emoji);
+    const name = h("span", "abil-name", a.name);
+    const state = h("span", "abil-state");
+    b.append(fill, icon, name, state);
     b.addEventListener("click", () => { if (useAbility(a.id)) SFX.buy(); else SFX.deny(); render(); });
-    ui.abil[a.id] = { b, state, a };
-    grid.append(b);
+    ui.abil[a.id] = { b, state, fill, a };
+    bar.append(b);
   });
-  p.append(grid);
-  return p;
 }
-function updateAbil() {
+function updateAbilBar() {
+  let any = false;
   for (const id in ui.abil) {
-    const { b, state, a } = ui.abil[id];
+    const { b, state, fill, a } = ui.abil[id];
     const ok = a.test(game);
     setShow(b, ok);
     if (!ok) continue;
+    any = true;
     const left = abilityLeft(id);
-    setText(state, left > 0 ? `Cooling down: ${fmtTime(left)}` : "Ready!");
+    setText(state, left > 0 ? fmtTime(left) : "Ready");
+    fill.style.height = (left > 0 ? Math.min(100, (left / a.cd) * 100) : 0) + "%";
     setDisabled(b, left > 0);
     setCls(b, "ready", left <= 0);
+  }
+  setShow($("#abilbar"), any);
+}
+
+// ---------- Buy-all buttons ----------
+function buyAllBtn(kinds, tab) {
+  const b = h("button", "plain buy-all");
+  b.addEventListener("click", () => { const n = buyAllUpgrades(kinds); if (n) SFX.buy(); else SFX.deny(); render(); });
+  ui.buyAlls.push({ b, kinds, tab });
+  return b;
+}
+function updateBuyAlls() {
+  for (const e of ui.buyAlls) {
+    if (e.tab !== ui.tab) continue;
+    const n = countBuyable(e.kinds);
+    setText(e.b, n ? `Buy all affordable (${n})` : "Buy all affordable");
+    setDisabled(e.b, n === 0);
   }
 }
 
@@ -988,7 +1021,7 @@ function updateEvent() {
 // ---------- Top-level ----------
 function buildUI() {
   const nav = $("#tabs"), main = $("#panels");
-  const builders = { farm: buildFarm, room: buildRoom, abil: buildAbil, shop: buildShop, gum: buildGum, sanc: buildSanctuary, fic: buildFic, missions: buildMissions, parade: buildParade, log: buildLog, settings: buildSettings };
+  const builders = { farm: buildFarm, room: buildRoom, shop: buildShop, gum: buildGum, sanc: buildSanctuary, fic: buildFic, missions: buildMissions, parade: buildParade, log: buildLog, settings: buildSettings };
   TABS.forEach(t => {
     const b = h("button", "tab", t.label);
     b.addEventListener("click", () => selectTab(t.id));
@@ -997,6 +1030,7 @@ function buildUI() {
     panel.hidden = true; ui.panels[t.id] = panel; main.append(panel);
   });
   buildHeader();
+  buildAbilBar();
   $("#mute").addEventListener("click", () => { game.settings.muted = !game.settings.muted; applyVolume(); render(); });
   document.addEventListener("pointerdown", () => audioReady(), { once: true });
   selectTab("farm");
@@ -1005,12 +1039,13 @@ function buildUI() {
 function render() {
   updateHeader();
   updateAutoToggles();
+  updateAbilBar();
+  updateBuyAlls();
   updateEvent();
   updateQtyBars();
   switch (ui.tab) {
     case "farm": updateFarm(); break;
     case "room": updateRoom(); break;
-    case "abil": updateAbil(); break;
     case "gum": updateGum(); break;
     case "sanc": updateSanctuary(); break;
     case "fic": updateFic(); break;

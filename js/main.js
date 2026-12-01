@@ -32,6 +32,7 @@
       return;
     }
     if (dt > 0) advance(dt, false);
+    showAutoClicks(dt);
     if (ui.writing && ui.tab === "fic") { ui.holdT += dt; writeHold(dt, ui.holdT); } else ui.holdT = 0;
 
     // Rotate the ticker with facts/jokes when no story line is showing.

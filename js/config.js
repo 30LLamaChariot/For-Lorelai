@@ -20,12 +20,12 @@ const SAVE_MS = 5000;
 
 // ---- Prestige tuning ----
 const EYE_DIV = 1e9;            // Black Parade: gain = floor(EYE_K * sqrt(runIso / EYE_DIV)); needs gain >= 1
-const EYE_K = 10;
+const EYE_K = 3;               // 1e9 run Isopods -> 3 Eyeliner, 1e10 -> 9, 1e11 -> 30 (was 10 / 31 / 100)
 const EYE_PER = 0.1;            // each Eyeliner earned this epoch = +10% production
-const KJ_DIV = 50;              // Danger Days: gain = floor(KJ_K * sqrt(eyeEarned / KJ_DIV))
+const KJ_DIV = 30;              // Danger Days: gain = floor(KJ_K * sqrt(eyeEarned / KJ_DIV))
 const KJ_K = 1.5;
 const KJ_PER = 1.0;             // each Killjoy = +100% production
-const EYE_COST_MULT = 10;       // every Eyeliner-tree upgrade costs this many times its base cost
+const EYE_COST_MULT = 1;       // every Eyeliner-tree upgrade costs this many times its base cost
 const MASTERY_MULT = 3;         // each completed mission mastery = x3 production (permanent)
 
 // ---- Mission goals ----
@@ -40,7 +40,12 @@ const OFFLINE_BASE_EFF = 0.5;   // fraction of normal speed while the tab is clo
 const OFFLINE_BASE_CAP_H = 8;   // hours of offline time counted (upgrades raise this)
 
 // ---- Economy ----
-const COST_GROWTH = 1.15;
+// Generator price growth ramps up with how many you own: cheap and fast early, brutal near the cap.
+// The price of your (k+1)th unit is (base cost) x product of growth(j) for j < k, with growth rising from START to END over RAMP units.
+const GROWTH_START = 1.06;
+const GROWTH_END = 1.40;
+const GROWTH_RAMP = 120;
+const COST_GROWTH = 1.15;       // still used by Gum Factories / Binturongs helpers
 // Max you can own of each generator (tier 1..16). Once maxed, its row disappears from the farm.
 const GEN_MAX = [200, 200, 200, 150, 150, 150, 100, 100, 100, 75, 75, 50, 50, 25, 25, 10];
 const GEN_MILESTONES = [10, 25, 50, 75, 100, 125, 150, 200, 250, 300, 400, 500, 600, 700, 800, 1000]; // each x2
@@ -74,3 +79,7 @@ const MARS_FEED_MINUTES = 1;    // a treat costs this many minutes of current Is
 const COMBO_MAX = 100;          // heat cap; each click adds 1 heat
 const COMBO_DECAY = 6;          // heat lost per second (so ~6+ clicks/s keeps it climbing)
 const COMBO_MULT = 3;           // scoop value multiplier at full heat (scales linearly from x1)
+
+// Auto-scoops only get this fraction of the "% of Isopods/sec per scoop" bonus (manual scoops get all of it).
+// Without this, 10-30 auto-scoops a second multiplied production by 15-40x.
+const AUTO_PROD_SHARE = 0.1;

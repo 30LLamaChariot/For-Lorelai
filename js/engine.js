@@ -153,7 +153,10 @@ function isoPerSec() {
 }
 const comboMult = () => 1 + (COMBO_MULT - 1) * (game.heat / COMBO_MAX);
 function clickBuff() { let m = 1; for (const b of game.buffs) if (b.c) m *= b.c; return m; }
+// Auto-scoops per second: the autoclicker gizmos plus any active Scoop Frenzy.
+function autoRate() { let r = fx.autoClick; for (const b of game.buffs) if (b.ac) r += b.ac; return r; }
 const clickValue = () => (1 + isoPerSec() * fx.clickProd) * fx.click * ficBonus("frank") * comboMult() * clickBuff();
+const autoClickValue = () => (1 + isoPerSec() * fx.clickProd * AUTO_PROD_SHARE) * fx.click * ficBonus("frank") * comboMult() * clickBuff();
 const gumPerSec = () => game.factories * fx.gumRate * ficBonus("mikey");
 const muskPerSec = () => game.binturongs * 0.1 * fx.muskRate * ficBonus("ray");
 const sugarCost = () => Math.max(10, 20 * gumPerSec());
@@ -172,7 +175,21 @@ function geoMax(c0, r, owned, budget) {
 }
 const FACTORY = { c0: 5000, r: 1.2 };
 const BINTURONG = { c0: 500, r: 1.35 };
-const genCost = (i, n = 1) => geoCost(GENS[i].cost, COST_GROWTH, game.gens[i], n);
+// Price tables: GEN_CUM[i][k] = total cost of the first k units of generator i.
+const genGrowth = k => GROWTH_START + (GROWTH_END - GROWTH_START) * Math.min(1, k / GROWTH_RAMP);
+const GEN_CUM = GENS.map(g => {
+  const cum = [0]; let price = g.cost;
+  for (let k = 0; k < 1100; k++) { cum.push(cum[k] + price); price *= genGrowth(k); }
+  return cum;
+});
+const genCost = (i, n = 1) => { const c = GEN_CUM[i], o = Math.min(game.gens[i], 1099); return c[Math.min(o + n, 1100)] - c[o]; };
+// Most units of generator i you can afford with `budget` (ignores the cap).
+function genMax(i, budget) {
+  const c = GEN_CUM[i], o = Math.min(game.gens[i], 1099);
+  let lo = 0, hi = 1100 - o;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (c[o + mid] - c[o] <= budget) lo = mid; else hi = mid - 1; }
+  return lo;
+}
 
 function getCur(cur) {
   switch (cur) {
@@ -208,7 +225,7 @@ function buyCount(qty, afford) { return qty === "max" ? afford : Math.min(qty, a
 const genCap = i => GEN_MAX[i] || 200;
 const genLeft = i => Math.max(0, genCap(i) - game.gens[i]);
 function buyGen(i, qty) {
-  const n = Math.min(genLeft(i), buyCount(qty, geoMax(GENS[i].cost, COST_GROWTH, game.gens[i], game.iso)));
+  const n = Math.min(genLeft(i), buyCount(qty, genMax(i, game.iso)));
   if (n < 1) return 0;
   game.iso -= genCost(i, n);
   game.gens[i] += n;
@@ -233,6 +250,20 @@ const factoryCost = () => geoCost(FACTORY.c0, FACTORY.r, game.factories, 1);
 const binturongCost = () => geoCost(BINTURONG.c0, BINTURONG.r, game.binturongs, 1);
 
 function canBuyUpgrade(u) { return !game.up[u.id] && u.req(game) && getCur(u.cur) >= u.cost; }
+const countBuyable = kinds => UPGRADES.reduce((n, u) => n + (kinds.includes(u.kind) && canBuyUpgrade(u) ? 1 : 0), 0);
+// Buys every affordable upgrade of these kinds, cheapest first, repeating so newly unlocked ones are included.
+function buyAllUpgrades(kinds) {
+  const list = UPGRADES.filter(u => kinds.includes(u.kind)).sort((a, b) => a.cost - b.cost);
+  let n = 0, progress = true;
+  while (progress) {
+    progress = false;
+    for (const u of list) {
+      if (canBuyUpgrade(u)) { spendCur(u.cur, u.cost); game.up[u.id] = true; n++; progress = true; }
+    }
+  }
+  if (n) refreshFx();
+  return n;
+}
 function buyUpgrade(id) {
   const u = UP_BY_ID[id];
   if (!u || !canBuyUpgrade(u)) return false;
@@ -528,7 +559,7 @@ function useAbility(id) {
   if (!a || !a.test(game) || abilityLeft(id) > 0) return null;
   let msg = "";
   switch (id) {
-    case "frenzy": game.buffs.push({ id: "frenzy", until: game.clock + 15, x: 1, c: 10 }); msg = "Scoop Frenzy! Scooping x10 for 15s."; break;
+    case "frenzy": game.buffs.push({ id: "frenzy", until: game.clock + 15, x: 1, ac: 20 }); msg = "Scoop Frenzy! 20 extra auto-scoops per second for 15s."; break;
     case "stampede": { const v = Math.max(isoPerSec() * 300, 50); addIso(v); msg = `Stampede! +${fmt(v)} Isopods.`; break; }
     case "pep": game.buffs.push({ id: "pep", until: game.clock + 20, x: 5 }); msg = "Pep Rally! ALL production x5 for 20s."; break;
     case "gum": { const v = Math.max(gumPerSec() * 120, 20); game.gum += v; msg = `Gum Frenzy! +${fmt(v)} Gum.`; break; }
@@ -565,7 +596,7 @@ function autoBuyAll() {
   if (fx.aGens && on.gens) {
     let budget = game.iso * frac;
     for (let i = GENS.length - 1; i >= 0; i--) {
-      const n = Math.min(genLeft(i), geoMax(GENS[i].cost, COST_GROWTH, game.gens[i], budget));
+      const n = Math.min(genLeft(i), genMax(i, budget));
       if (n >= 1) {
         const c = genCost(i, n);
         game.iso -= c; budget -= c; game.gens[i] += n; msMult[i] = genMsMult(game.gens[i]);
@@ -580,8 +611,9 @@ function tick(dt, quiet) {
   if (game.buffs.length) game.buffs = game.buffs.filter(b => b.until > game.clock);
 
   addIso(isoPerSec() * dt);
-  if (fx.autoClick > 0) addIso(clickValue() * fx.autoClick * dt);
-  game.heat = Math.max(0, Math.min(COMBO_MAX, game.heat + ((fx.autoClick > 0 ? fx.autoClick : 0) - COMBO_DECAY) * dt));
+  const ar = autoRate();
+  if (ar > 0) addIso(autoClickValue() * ar * dt);
+  game.heat = Math.max(0, Math.min(COMBO_MAX, game.heat + (ar - COMBO_DECAY) * dt));
   if (game.factories) game.gum += gumPerSec() * dt;
   if (game.binturongs) game.musk += muskPerSec() * dt;
   if (ficOn()) {
