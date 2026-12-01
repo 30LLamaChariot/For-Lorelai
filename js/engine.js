@@ -61,6 +61,7 @@ function newGame() {
     mars: { fedUntil: 0, treats: 0, pets: 0 },
     tank: 0,
     heat: 0,
+    pace: {},
     runStart: 0,
     history: [],
     gacha: { free: 0, nextFree: 0, opened: 0, shards: 0, owned: {}, pity: {} },
@@ -90,7 +91,7 @@ function refreshMs() { msMult = game.gens.map(genMsMult); }
 
 function computeFx(g) {
   const f = {
-    global: 1, click: 1, clickProd: 0.03, gumRate: 1, sugarMult: 3, sugarDur: 30, autoSugar: false,
+    global: 1, click: 1, clickProd: 0.002, gumRate: 1, sugarMult: 3, sugarDur: 30, autoSugar: false,
     muskRate: 1, muskPower: 1, offEff: OFFLINE_BASE_EFF, offCap: OFFLINE_BASE_CAP_H, autoBuy: false,
     eventRate: 1, eventPower: 1, startIso: 0, eyeGain: 1, kjGain: 1, both: false, lowgens: 1, highgens: 1,
     bSlots: 1, bReward: 1, bSuccess: 0, bAuto: false, vRate: 1, vAuto: false, vRadiant: false, vDucat: 1, vLuck: 0, vCost: 1, vNoDupe: false, vPity: 0, bSpeed: 1, bFail: 0,
@@ -199,7 +200,7 @@ function buyTankStep() {
 }
 
 function genRate(i) {
-  return GENS[i].base * msMult[i] * fx["gen" + i] * (i < 8 ? fx.lowgens : fx.highgens);
+  return GENS[i].base * PROD_SCALE * msMult[i] * fx["gen" + i] * (i < 8 ? fx.lowgens : fx.highgens);
 }
 function isoPerSec() {
   let s = 0;
@@ -233,7 +234,7 @@ const BINTURONG = { c0: 500, r: 1.35 };
 // Price tables: GEN_CUM[i][k] = total cost of the first k units of generator i.
 const genGrowth = k => GROWTH_START + (GROWTH_END - GROWTH_START) * Math.min(1, k / GROWTH_RAMP);
 const GEN_CUM = GENS.map(g => {
-  const cum = [0]; let price = g.cost;
+  const cum = [0]; let price = g.cost * GEN_COST_SCALE;
   for (let k = 0; k < 1100; k++) { cum.push(cum[k] + price); price *= genGrowth(k); }
   return cum;
 });
@@ -423,6 +424,7 @@ function tickVoid(dt) {
 function masterMission(which) {
   if (game.mastered[which]) return;
   game.mastered[which] = true;
+  markPace(which === "mando" ? "Bounty Hunt mastered" : "Void Run mastered");
   sfx("level");
   hooks.toast(`${which === "mando" ? "Bounty Hunt" : "Void Run"} mastered! Production x${MASTERY_MULT} forever.`);
   story(game.mastered.mando && game.mastered.void ? "mastery2" : "mastery1");
@@ -474,7 +476,7 @@ function readFic(i) {
 // ---------- Prestige ----------
 function eyelinerGain() {
   if (game.runIso < EYE_DIV) return 0;
-  return Math.floor(EYE_K * Math.pow(game.runIso / EYE_DIV, EYE_POW) * fx.eyeGain * ficBonus("mcr"));
+  return Math.floor(EYE_K * Math.pow(1 + Math.log10(game.runIso / EYE_DIV), EYE_POW) * fx.eyeGain * ficBonus("mcr"));
 }
 function pendingKillJoys() {
   if (!game.mastered.mando || !game.mastered.void) return 0;
@@ -500,6 +502,7 @@ function resetRun() {
 
 // ---------- Diagnostics ----------
 // Records how each reset went (for tuning): run length, Isopods earned, production, what you gained.
+function markPace(key) { if (game.pace[key] == null) game.pace[key] = Math.round(game.clock); }
 function logReset(kind, gain) {
   game.history.push({
     kind, gain, runIso: game.runIso, runSec: Math.round(game.clock - game.runStart),
@@ -547,6 +550,10 @@ function diagReport() {
   n("Blind box figures", `${gachaUnique()}  boxes opened ${game.gacha.opened}  shards ${game.gacha.shards}`);
   n("Mars bond", `${marsBond()}  tank step ${game.tank}/${TANK_STEPS.length}`);
   L.push("");
+  L.push("-- Pace timeline (play clock when each happened) --");
+  if (!Object.keys(game.pace).length) L.push("(nothing yet)");
+  for (const k in game.pace) n(k, fmtTime(game.pace[k]));
+  L.push("");
   L.push("-- Reset history (most recent last) --");
   if (!game.history.length) L.push("(none yet)");
   game.history.forEach((r, i) => L.push(`#${i + 1} ${r.kind}: run ${fmtTime(r.runSec)}, ${fmt(r.runIso)} Isopods, ${f(r.ips)}/s at the end, mult x${f(r.mult)}, gained ${fmt(r.gain)}, eyeliner earned before ${fmt(r.eyeEarnedBefore)}, gens ${r.gens}`));
@@ -556,6 +563,7 @@ function diagReport() {
 function blackParade() {
   const gain = eyelinerGain();
   if (gain < 1) return false;
+  markPace("first Black Parade");
   logReset("Black Parade", gain);
   game.eyeliner += gain; game.eyeEarned += gain;
   game.parades++; game.stats.totalParades++;
@@ -568,6 +576,7 @@ function blackParade() {
 function dangerDays() {
   const gain = pendingKillJoys();
   if (gain < 1) return false;
+  markPace("Danger Days");
   logReset("Danger Days", gain);
   game.killjoys += gain; game.kjEarned += gain;
   game.dd++;
@@ -584,6 +593,7 @@ function buyFinal() {
   if (game.dd < 1 || game.finalBought || game.iso < FINAL_COST) return false;
   game.iso -= FINAL_COST;
   game.finalBought = true;
+  markPace("Final Upgrade bought");
   story("win");
   sfx("win");
   hooks.final();
@@ -713,11 +723,11 @@ function autoBuyUpgrades(kinds, frac) {
   }
 }
 function autoBuyAll() {
-  const frac = fx.autoBig ? 0.5 : 0.25;
+  const frac = fx.autoBig ? AUTO_FRAC_BIG : AUTO_FRAC;
   const on = game.autoOn;
-  if (fx.aShop && on.shop) autoBuyUpgrades(["shop"], 0.5);
+  if (fx.aShop && on.shop) autoBuyUpgrades(["shop"], 1);
   if (fx.aGum && on.gum) {
-    autoBuyUpgrades(["gum"], 0.5);
+    autoBuyUpgrades(["gum"], 1);
     const n = geoMax(FACTORY.c0, FACTORY.r, game.factories, game.iso * frac);
     if (n >= 1) { game.iso -= geoCost(FACTORY.c0, FACTORY.r, game.factories, n); game.factories += n; }
   }
@@ -759,10 +769,10 @@ function tick(dt, quiet) {
 
   if (fx.autoSugar && !sugarActive() && game.gum >= sugarCost()) startSugarRush();
 
+  autoBuyAll();                       // every tick (10x/second), not once a second
   game.autoAcc += dt;
   if (game.autoAcc >= 1) {
     game.autoAcc = 0;
-    autoBuyAll();
     checkProgress();
   }
 

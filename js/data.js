@@ -24,7 +24,7 @@ const GEN_NAMES = [
 ];
 const GENS = GEN_NAMES.map(([name, desc], i) => {
   // Tiers 9+ are filled in below.
-  const base = [0.3, 3, 24, 141, 260, 1400, 7800, 44000][i] || 0;
+  const base = [0.1, 1, 8, 47, 260, 1400, 7800, 44000][i] || 0;
   const cost = [15, 100, 1100, 12000, 130000, 1.4e6, 2e7, 3.3e8][i] || 0;
   return { name, desc, base, cost };
 });
@@ -41,11 +41,11 @@ const BOUNTIES = [
   { id: "h", name: "Hard Bounty", dur: 180, reward: 250, chance: 0.6, flavor: "Small, green, big ears. Nothing else is known." },
 ];
 const PARTS = ["Head", "Body", "Arms", "Legs", "Core", "Blueprint"];
-const RELIC_COST = 100;
-const RELIC_COST_RADIANT = 300;
+const RELIC_COST = 300;
+const RELIC_COST_RADIANT = 900;
 const RELIC_ODDS = { n: [0.7, 0.25, 0.05], r: [0.25, 0.45, 0.3] };
 const RELIC_DUCATS = [10, 30, 400]; // common, uncommon, duplicate rare
-const VOID_BASE_RATE = 2;           // Void Dust per second before upgrades
+const VOID_BASE_RATE = 0.15;           // Void Dust per second before upgrades
 
 // ---------- Upgrades ----------
 // fx: [stat, op, value]. op: "x" multiply, "+" add, "b" set true.
@@ -58,18 +58,18 @@ function U(id, kind, name, desc, cur, cost, fx, req) {
 // -- Shop: clicking --
 U("click1", "shop", "Tiny Tweezers", "Scooping power x2", "iso", 150, [["click", "x", 2]], g => g.gens[0] >= 1);
 U("click2", "shop", "Gloves For Hands You Don't Have", "Scooping power x3", "iso", 4e3, [["click", "x", 3]], g => g.gens[0] >= 5);
-U("click3", "shop", "The Isopod Whisperer", "Each scoop also gives +5% of your Isopods/sec", "iso", 1e5, [["clickProd", "+", 0.05]], g => g.gens[1] >= 5);
+U("click3", "shop", "The Isopod Whisperer", "Each scoop also gives +0.3% of your Isopods/sec", "iso", 1e5, [["clickProd", "+", 0.003]], g => g.gens[1] >= 5);
 
 // -- Shop: global --
 const GLOBALS = [
-  ["glob1", "Mood Lighting (Damp)", 2e4, 1.5, 1],
-  ["glob2", "Isopod Union Card", 5e6, 2, 3],
-  ["glob3", "Spreadsheet Of Isopods", 5e8, 2, 4],
-  ["glob4", "Unreasonable Optimism", 5e10, 3, 5],
-  ["glob5", "Rolly-Polly Pep Talk", 5e12, 3, 6],
-  ["glob6", "Isopod Cinematic Universe", 5e15, 5, 8],
-  ["glob7", "Quantum Damp Entanglement", 5e19, 5, 10],
-  ["glob8", "They Are Everywhere Now", 5e23, 10, 12],
+  ["glob1", "Mood Lighting (Damp)", 2e5, 1.5, 1],
+  ["glob2", "Isopod Union Card", 5e7, 2, 3],
+  ["glob3", "Spreadsheet Of Isopods", 5e9, 2, 4],
+  ["glob4", "Unreasonable Optimism", 5e11, 3, 5],
+  ["glob5", "Rolly-Polly Pep Talk", 5e13, 3, 6],
+  ["glob6", "Isopod Cinematic Universe", 5e16, 5, 8],
+  ["glob7", "Quantum Damp Entanglement", 5e20, 5, 10],
+  ["glob8", "They Are Everywhere Now", 5e24, 10, 12],
 ];
 GLOBALS.forEach(([id, name, cost, m, tier]) =>
   U(id, "shop", name, `ALL production x${m}`, "iso", cost, [["global", "x", m]], g => g.gens[Math.min(tier, 15)] >= 1 || g.runIso >= cost / 20));
@@ -86,7 +86,7 @@ const GEN_BOOSTS = [
   ["Damp Spot Zoning Laws", "Cosmic Leaky Faucet"], ["Offerings Of Fresh Carrot", "Ancestral Rolling Technique"],
 ];
 GEN_BOOSTS.forEach(([a, b], i) => {
-  const c = GENS[i].cost;
+  const c = GENS[i].cost * GEN_COST_SCALE;
   U(`gen${i}a`, "shop", a, `${GENS[i].name} output x2`, "iso", c * 60, [[`gen${i}`, "x", 2]], g => g.gens[i] >= 1);
   U(`gen${i}b`, "shop", b, `${GENS[i].name} output x3`, "iso", c * 4000, [[`gen${i}`, "x", 3]], g => g.gens[i] >= 10);
 });
@@ -175,7 +175,7 @@ E("et2", "Thank You For The Venom", "Sugar Rush power +3x", 20, [["sugarMult", "
 E("et3", "Mama", "Mini-events: twice as often, twice as strong", 100, [["eventRate", "x", 2], ["eventPower", "x", 2]], "et2", "Teenagers");
 E("et4", "Welcome To The Black Parade", "Sugar Rush triggers automatically", 500, [["autoSugar", "b", 1]], "et3", "Teenagers");
 E("ef1", "Famous Last Words", "Offline progress +25% efficiency", 3, [["offEff", "+", 0.25]], "e0", "Last Words");
-E("ef2", "I Don't Love You", "Autobuyers spend 50% of your currency per pass instead of 25%", 25, [["autoBig", "b", 1]], "ef1", "Last Words");
+E("ef2", "I Don't Love You", "Autobuyers spend ALL of your currency instead of half", 25, [["autoBig", "b", 1]], "ef1", "Last Words");
 E("ef3", "The Ghost Of You", "Offline progress counts +4 more hours", 120, [["offCap", "+", 4]], "ef2", "Last Words");
 E("ef4", "Cemetery Drive", "Offline progress +25% efficiency (full speed)", 600, [["offEff", "+", 0.25]], "ef3", "Last Words");
 E("em1", "Na Na Na", "Mission income x2 (Beskar and Void Dust)", 10, [["bReward", "x", 2], ["vRate", "x", 2]], "e0", "Missions");

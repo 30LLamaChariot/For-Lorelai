@@ -223,7 +223,7 @@ function updateFarm() {
   setCls(ui.scoopBtn, "auto", fx.autoClick > 0);
   GENS.forEach((g, i) => {
     const r = ui.gens[i];
-    const vis = game.gens[i] < genCap(i) && (i === 0 || game.gens[i] > 0 || game.runIso >= g.cost * 0.3);
+    const vis = game.gens[i] < genCap(i) && (i === 0 || game.gens[i] > 0 || game.runIso >= g.cost * GEN_COST_SCALE * 0.3);
     setShow(r.row, vis);
     if (!vis) return;
     const afford = Math.min(genLeft(i), genMax(i, game.iso));
@@ -686,7 +686,8 @@ const TUTORIAL = [
   { title: "Your goal: find the key", lines: [
     "Hidden in this game is a secret word: the key. You can see its blanks at the top of the screen.",
     "Every milestone you complete reveals one more letter. Finish them all and you'll have the whole word, and you'll know what to do with it.",
-    "The milestones are listed in the Key & Story tab." ] },
+    "The milestones are listed in the Key & Story tab.",
+    "This game isn't meant to be beaten in one sitting. Play for a while, step away, and let it keep running. It's built to be finished over a day or so, with plenty of time away." ] },
   { title: "Scooping and the farm", lines: [
     "Click the big isopod to scoop Isopods. Spend them on the generators below it: each one makes Isopods every second, even while you're away.",
     "Own 10, 25, 50... of one generator and it doubles its output. Each one has a maximum, and a maxed row disappears from the list." ] },
@@ -706,7 +707,7 @@ const TUTORIAL = [
     "Bookmarks get their own tab. Collect them from 'New Chapter Alert' bubbles or by spending Kudos, then use them to read and skip ahead in time." ] },
   { title: "Good to know", lines: [
     "A ! on a tab means you haven't opened it yet this run.",
-    "The game saves automatically and keeps earning while you're away (up to a limit). Sound is in the top right.",
+    "The game saves automatically and keeps earning while you're away (up to a limit), so there's no need to stay at the screen. Sound is in the top right.",
     "You can read this again any time from Settings. Have fun, Lorelai." ] },
 ];
 function showTutorial(onDone) {
@@ -913,7 +914,7 @@ function doOpen(count, free) {
 function buildGacha() {
   const p = h("section", "panel");
   p.append(h("h2", null, "Blind Boxes"));
-    p.append(h("p", "muted", "Blind boxes straight off the Hot Topic wall: tiny collectible figures of tiny Hot Topic things. Pick a series and open a box. You get a free one every 30 minutes, or you can buy more with Isopods. Duplicates turn into Shards you can trade for a figure you're missing. Every figure you own boosts all production, and finishing a series gives a big bonus. Your collection is never reset."));
+    p.append(h("p", "muted", "Hot Topic blind boxes. Duplicates become Shards to trade for missing figures. Every figure boosts production."));
   ui.gSeries = GACHA_SERIES[0].id;
   ui.gInfo = h("div", "card");
   p.append(ui.gInfo);
@@ -957,23 +958,23 @@ function buildGacha() {
 }
 function updateGacha() {
   const g = game.gacha, cost = gachaCost();
-  const nextTxt = g.free >= GACHA_FREE_CAP ? "free boxes full" : `next free box in ${fmtTime(Math.max(0, g.nextFree - game.clock))}`;
-  setText(ui.gInfo, `Free boxes: ${g.free}/${GACHA_FREE_CAP} (${nextTxt}) · Shards: ${g.shards} · Figures: ${gachaUnique()}/${GACHA_SERIES.reduce((n, se) => n + se.figs.length, 0)} · Boxes opened: ${g.opened} · Collection bonus: ALL production x${gachaMult().toFixed(2)}`);
+  const nextTxt = g.free >= GACHA_FREE_CAP ? "full" : fmtTime(Math.max(0, g.nextFree - game.clock));
+  setText(ui.gInfo, `Free boxes ${g.free}/${GACHA_FREE_CAP} (next: ${nextTxt}) · Shards ${g.shards} · Figures ${gachaUnique()}/${GACHA_SERIES.reduce((n, se) => n + se.figs.length, 0)} · Bonus x${gachaMult().toFixed(2)}`);
   GACHA_SERIES.forEach((se, i) => {
     setText(ui.gSeriesBtns[i], `${se.emoji} ${se.name} (${seriesOwned(se)}/${se.figs.length})`);
     setCls(ui.gSeriesBtns[i], "active-series", ui.gSeries === se.id);
   });
-  setText(ui.gFree, `Open free box (${g.free})`);
+  setText(ui.gFree, `Free box (${g.free})`);
   setDisabled(ui.gFree, g.free < 1);
-  setText(ui.gOne, `Open 1 box · ${fmt(cost)} Isopods`);
+  setText(ui.gOne, `Open 1 · ${fmt(cost)}`);
   setDisabled(ui.gOne, game.iso < cost);
-  setText(ui.gTen, `Open 10 boxes · ${fmt(cost * 10)} Isopods`);
+  setText(ui.gTen, `Open 10 · ${fmt(cost * 10)}`);
   setDisabled(ui.gTen, game.iso < cost * 10);
   const pt = pityOf(ui.gSeries);
-  setText(ui.gPity, `Pity for this series: a Rare or better is guaranteed within ${Math.max(0, GACHA_PITY_R - pt.r)} boxes, and a SECRET within ${Math.max(0, GACHA_PITY_S - pt.s)}.`);
+  setText(ui.gPity, `Rare+ within ${Math.max(0, GACHA_PITY_R - pt.r)} boxes · Secret within ${Math.max(0, GACHA_PITY_S - pt.s)}`);
   GACHA_SERIES.forEach(se => {
     const sh = ui.gShelves[se.id];
-    setText(sh.head, `${seriesOwned(se)}/${se.figs.length} collected${seriesDone(se) ? " · SERIES COMPLETE: all production x" + GACHA_SERIES_BONUS : ""}`);
+    setText(sh.head, `${seriesOwned(se)}/${se.figs.length}${seriesDone(se) ? " · COMPLETE x" + GACHA_SERIES_BONUS : ""}`);
     for (const id in sh.cards) {
       const c = sh.cards[id];
       const n = g.owned[id] || 0;
@@ -984,7 +985,7 @@ function updateGacha() {
       const canTrade = n < 1;
       setShow(c.trade, canTrade);
       if (canTrade) {
-        setText(c.trade, `Trade ${GACHA_TRADE[c.f.r]} shards`);
+        setText(c.trade, `${GACHA_TRADE[c.f.r]} shards`);
         setDisabled(c.trade, g.shards < GACHA_TRADE[c.f.r]);
       }
     }

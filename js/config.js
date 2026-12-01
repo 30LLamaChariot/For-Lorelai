@@ -20,22 +20,24 @@ const SAVE_KEY = "isopod-empire-save-v1";
 const SAVE_MS = 5000;
 
 // ---- Prestige tuning ----
-const EYE_DIV = 1e9;            // Black Parade: gain = floor(EYE_K * (runIso / EYE_DIV) ^ EYE_POW); needs gain >= 1
-const EYE_K = 2.5;             // 1e9 -> 2, 1e12 -> 25, 1e15 -> 250 run Isopods (a cube root, so huge runs barely pay more)
-const EYE_POW = 1 / 3;
+const EYE_DIV = 1e9;            // Black Parade needs this many Isopods in one run
+// Gain = floor(EYE_K * (1 + log10(runIso / EYE_DIV)) ^ EYE_POW). It follows the number of DIGITS you reached, not the
+// raw size, so a runaway run can't hand you thousands: 1e9 -> 1, 1e12 -> 24, 1e15 -> 73, 1e20 -> 216 (before fic bonus).
+const EYE_K = 1.5;
+const EYE_POW = 2;
 const EYE_PER = 0.1;            // each Eyeliner earned this epoch = +10% production
-const KJ_DIV = 30;              // Danger Days: gain = floor(KJ_K * sqrt(eyeEarned / KJ_DIV))
+const KJ_DIV = 10000;              // Danger Days: gain = floor(KJ_K * sqrt(eyeEarned / KJ_DIV))
 const KJ_K = 1.5;
 const KJ_PER = 1.0;             // each Killjoy = +100% production
 const EYE_COST_MULT = 2;       // every Eyeliner-tree upgrade costs this many times its base cost
 const MASTERY_MULT = 3;         // each completed mission mastery = x3 production (permanent)
 
 // ---- Mission goals ----
-const MANDO_GOAL = 30000;       // lifetime Beskar earned in a single run to master the Bounty Hunt
+const MANDO_GOAL = 150000;       // lifetime Beskar earned in a single run to master the Bounty Hunt
 const VOID_PARTS = 6;           // parts to collect to master the Void Run
 
 // ---- The Final Upgrade ----
-const FINAL_COST = 1e25;        // isopods (in one run, after Danger Days). ~1h of maxed-out AFK, tune to taste.
+const FINAL_COST = 1.5e31;        // isopods (in one run, after Danger Days). ~1h of maxed-out AFK, tune to taste.
 
 // ---- Offline progress ----
 const OFFLINE_BASE_EFF = 0.5;   // fraction of normal speed while the tab is closed
@@ -44,8 +46,8 @@ const OFFLINE_BASE_CAP_H = 8;   // hours of offline time counted (upgrades raise
 // ---- Economy ----
 // Generator price growth ramps up with how many you own: cheap and fast early, brutal near the cap.
 // The price of your (k+1)th unit is (base cost) x product of growth(j) for j < k, with growth rising from START to END over RAMP units.
-const GROWTH_START = 1.06;
-const GROWTH_END = 1.40;
+const GROWTH_START = 1.15;
+const GROWTH_END = 1.6;
 const GROWTH_RAMP = 120;
 const COST_GROWTH = 1.15;       // still used by Gum Factories / Binturongs helpers
 // Max you can own of each generator (tier 1..16). Once maxed, its row disappears from the farm.
@@ -83,8 +85,9 @@ const COMBO_DECAY = 6;          // heat lost per second (so ~6+ clicks/s keeps i
 const COMBO_MULT = 3;           // scoop value multiplier at full heat (scales linearly from x1)
 
 // Auto-scoops only get this fraction of the "% of Isopods/sec per scoop" bonus (manual scoops get all of it).
-// Without this, 10-30 auto-scoops a second multiplied production by 15-40x.
-const AUTO_PROD_SHARE = 0.1;
+// Per-scoop % is tiny on purpose (base 0.2%, 0.5% with The Isopod Whisperer): scoop multipliers stack, and
+// at 40 auto-scoops/s the old 3-8% made clicking ~7x all your generators combined.
+const AUTO_PROD_SHARE = 0.25;
 
 // ---- Blind Boxes (gacha). Collection persists through every reset. ----
 const GACHA_UNLOCK = 1e4;       // lifetime Isopods before the Blind Boxes tab appears
@@ -103,3 +106,11 @@ const GACHA_SERIES_BONUS = 1.1; // each completed series: x1.1 ALL production
 // Second way to get Bookmarks: bookmark a fic you liked by spending Kudos. Each purchase costs more.
 const BM_KUDOS_BASE = 100;
 const BM_KUDOS_GROWTH = 1.3;
+
+// ---- Autobuyers: they run every tick. Fraction of your current currency they may spend per pass. ----
+const AUTO_FRAC = 0.5;          // generators / factories / binturongs
+const AUTO_FRAC_BIG = 1;        // with the "I Don't Love You" upgrade
+
+// ---- Global pacing knobs ----
+const PROD_SCALE = 0.2;          // multiplies every generator's output
+const GEN_COST_SCALE = 10;      // multiplies every generator's price
