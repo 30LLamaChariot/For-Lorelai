@@ -31,7 +31,7 @@ p { margin: 6px 0; }
 .muted { color: var(--muted); font-size: 0.92rem; }
 
 /* ---------- Header ---------- */
-.top { max-width: 880px; margin: 0 auto; padding: 16px 16px 0; }
+.top { max-width: 1040px; margin: 0 auto; padding: 16px 16px 0; }
 .title-row { display: flex; justify-content: space-between; align-items: flex-start; }
 .dedication { color: var(--red); font-style: italic; letter-spacing: 0.12em; font-size: 0.85rem; }
 .icon-btn { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; color: var(--bone); font-size: 1.1rem; padding: 6px 10px; cursor: pointer; }
@@ -53,13 +53,20 @@ p { margin: 6px 0; }
 .chip-val { font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .chip-rate { font-size: 0.75rem; color: var(--moss); min-height: 1em; }
 
-/* ---------- Tabs ---------- */
-.tabs { max-width: 880px; margin: 8px auto 0; padding: 0 16px; display: flex; gap: 4px; overflow-x: auto; }
-.tab { background: var(--panel); color: var(--muted); border: 1px solid var(--line); border-bottom: none; border-radius: 8px 8px 0 0; padding: 8px 14px; cursor: pointer; white-space: nowrap; font: inherit; }
-.tab.active { background: var(--panel-2); color: var(--bone); border-color: var(--red); }
+/* ---------- Layout: sidebar tabs + panel ---------- */
+.layout { max-width: 1040px; margin: 12px auto 0; padding: 0 16px; display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; align-items: start; }
+.tabs { display: flex; flex-direction: column; gap: 4px; position: sticky; top: 8px; }
+.tab { background: var(--panel); color: var(--muted); border: 1px solid var(--line); border-left: 3px solid var(--line); border-radius: 8px; padding: 9px 12px; cursor: pointer; text-align: left; font: inherit; }
+.tab:hover { color: var(--bone); }
+.tab.active { background: var(--panel-2); color: var(--bone); border-color: var(--red); border-left-color: var(--red); }
 .tab.alert::after { content: " ●"; color: var(--red); }
-main { max-width: 880px; margin: 0 auto; padding: 0 16px; }
-.panel { background: var(--panel-2); border: 1px solid var(--line); border-radius: 0 var(--radius) var(--radius) var(--radius); padding: 16px; }
+main { min-width: 0; }
+.panel { background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+@media (max-width: 760px) {
+  .layout { grid-template-columns: 1fr; }
+  .tabs { position: static; flex-direction: row; flex-wrap: wrap; }
+  .tab { padding: 6px 10px; font-size: 0.9rem; }
+}
 
 /* ---------- Buttons ---------- */
 button { font: inherit; color: inherit; }
@@ -187,3 +194,5 @@ textarea { width: 100%; background: var(--bg); color: var(--bone); border: 1px s
 .abil.ready { border-color: var(--red); }
 .abil.ready:hover { border-color: var(--gold); }
 .abil:disabled { opacity: 0.55; cursor: default; }
+
+.auto-toggle { display: block; }

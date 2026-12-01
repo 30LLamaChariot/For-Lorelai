@@ -33,7 +33,7 @@ const ISOPOD_SVG = `
 const ui = {
   tab: "farm", qty: 1,
   tabBtns: {}, panels: {}, chips: {},
-  gens: [], upBtns: [],
+  gens: [], upBtns: [], autoToggles: [], writing: false, holdT: 0,
   letters: null, lettersSig: "",
   evEl: null, evKey: null,
   tickerTimer: 0,
@@ -41,17 +41,17 @@ const ui = {
 
 // ---------- Tabs ----------
 const TABS = [
-  { id: "farm", label: "Isopod Farm", show: () => true },
-  { id: "room", label: "Tiny Room", show: () => true },
-  { id: "abil", label: "Abilities", show: g => g.lifeIso >= 200 },
-  { id: "shop", label: "Upgrades", show: g => g.lifeIso >= 100 },
-  { id: "gum", label: "Gum Factory", show: g => g.lifeIso >= 1000 || g.factories > 0 },
-  { id: "sanc", label: "Binturong Sanctuary", show: g => g.lifeIso >= 1e5 || g.binturongs > 0 },
-  { id: "fic", label: "Fanfic Archive", show: g => g.lifeIso >= FIC_UNLOCK || g.fic.total > 0 },
-  { id: "missions", label: "Missions", show: g => g.stats.totalParades >= 1 },
-  { id: "parade", label: "Black Parade", show: g => g.stats.totalParades >= 1 || g.runIso >= EYE_DIV / 20 },
-  { id: "log", label: "Log", show: () => true },
-  { id: "settings", label: "Settings", show: () => true },
+  { id: "farm", label: "🪵 Isopod Farm", show: () => true },
+  { id: "room", label: "🛏️ Tiny Room", show: () => true },
+  { id: "abil", label: "⚡ Abilities", show: g => g.lifeIso >= 200 },
+  { id: "shop", label: "🛒 Upgrades", show: g => g.lifeIso >= 100 },
+  { id: "gum", label: "🫧 Gum Factory", show: g => g.lifeIso >= 1000 || g.factories > 0 },
+  { id: "sanc", label: "🍿 Sanctuary", show: g => g.lifeIso >= 1e5 || g.binturongs > 0 },
+  { id: "fic", label: "✍️ Fanfic Archive", show: g => g.lifeIso >= FIC_UNLOCK || g.fic.total > 0 },
+  { id: "missions", label: "🎯 Missions", show: g => g.stats.totalParades >= 1 },
+  { id: "parade", label: "🖤 Black Parade", show: g => g.stats.totalParades >= 1 || g.runIso >= EYE_DIV / 20 },
+  { id: "log", label: "🔑 Key & Story", show: () => true },
+  { id: "settings", label: "⚙️ Settings", show: () => true },
 ];
 
 function selectTab(id) {
@@ -99,6 +99,22 @@ function upgradeList(kinds, opts) {
   return wrap;
 }
 
+// ---------- Autobuyer toggles ----------
+function addAutoToggle(p, key, fxKey, label) {
+  const b = h("button", "plain auto-toggle");
+  b.addEventListener("click", () => { game.autoOn[key] = !game.autoOn[key]; render(); });
+  const first = p.firstChild;
+  p.insertBefore(b, first && first.tagName === "H2" ? first.nextSibling : first);
+  ui.autoToggles.push({ b, key, fxKey, label });
+}
+function updateAutoToggles() {
+  for (const t of ui.autoToggles) {
+    const owned = !!fx[t.fxKey];
+    setShow(t.b, owned);
+    if (owned) setText(t.b, `⚙ ${t.label} autobuyer: ${game.autoOn[t.key] ? "ON" : "OFF"}`);
+  }
+}
+
 // ---------- Buy rows (generators, factories, binturongs) ----------
 function makeBuyRow(name, desc) {
   const row = h("div", "gen");
@@ -144,6 +160,7 @@ function buildFarm() {
   fin.append(ui.finalBar, ui.finalText, ui.finalBtn);
   p.append(fin);
 
+  p.append(h("p", "muted", "You're the one doing the work. Scoop, buy, and keep the whole empire in step."));
   const scoopCard = h("div", "scoop-card");
   ui.scoopBtn = h("button", "scoop");
   ui.scoopBtn.setAttribute("aria-label", "Scoop an isopod");
@@ -169,6 +186,7 @@ function buildFarm() {
     list.append(r.row);
   });
   p.append(list);
+  addAutoToggle(p, "gens", "aGens", "Isopod Farm");
   return p;
 }
 function updateFarm() {
@@ -186,12 +204,12 @@ function updateFarm() {
   setCls(ui.scoopBtn, "auto", fx.autoClick > 0);
   GENS.forEach((g, i) => {
     const r = ui.gens[i];
-    const vis = i === 0 || game.gens[i] > 0 || game.runIso >= g.cost * 0.3;
+    const vis = game.gens[i] < genCap(i) && (i === 0 || game.gens[i] > 0 || game.runIso >= g.cost * 0.3);
     setShow(r.row, vis);
     if (!vis) return;
-    const afford = geoMax(g.cost, COST_GROWTH, game.gens[i], game.iso);
+    const afford = Math.min(genLeft(i), geoMax(g.cost, COST_GROWTH, game.gens[i], game.iso));
     const n = Math.max(1, buyCount(ui.qty, afford));
-    setText(r.title, `${g.name}  ×${fmt(game.gens[i])}`);
+    setText(r.title, `${g.name}  ×${fmt(game.gens[i])} / ${genCap(i)}`);
     const per = genRate(i) * prodMult();
     setText(r.stats, `each makes ${fmt(per, true)}/s · total ${fmt(per * game.gens[i], true)}/s`);
     setText(r.label, qtyLabel(afford >= 1 ? buyCount(ui.qty, afford) : n, ui.qty));
@@ -220,6 +238,7 @@ function buildGum() {
   p.append(rush);
   p.append(h("h3", null, "Gum Shop"));
   p.append(upgradeList(["gum"]));
+  addAutoToggle(p, "gum", "aGum", "Gum Factory");
   return p;
 }
 function updateGum() {
@@ -252,6 +271,7 @@ function buildSanctuary() {
   p.append(ui.muskInfo);
   p.append(h("h3", null, "Sanctuary Upgrades"));
   p.append(upgradeList(["musk"]));
+  addAutoToggle(p, "sanc", "aSanc", "Sanctuary");
   return p;
 }
 function updateSanctuary() {
@@ -269,17 +289,17 @@ function updateSanctuary() {
 function buildFic() {
   const p = h("section", "panel");
   p.append(h("h2", null, "Fanfic Archive"));
-  p.append(h("p", "muted", "Write fics, collect Kudos for upgrades, and spend rare Bookmarks to read your way through time. Binturongs inspire you, and a Sugar Rush doubles your word count. Every fandom you write for makes a different part of the game stronger."));
+  p.append(h("p", "muted", "Write fics, collect Kudos for upgrades, and spend rare Bookmarks to read your way through time. Hold the button to write: the longer you keep going, the deeper your flow (up to x3 after 6 seconds). Binturongs inspire you, and a Sugar Rush doubles your word count. Every fandom you write for makes a different part of the game stronger."));
   ui.ficInfo = h("div", "card");
   p.append(ui.ficInfo);
-  ui.writeBtn = h("button", "big-btn", "✍ Write a paragraph");
-  ui.writeBtn.addEventListener("click", ev => {
-    const v = writeParagraph();
-    SFX.click();
-    const r = ui.writeBtn.getBoundingClientRect();
-    floatText(ev.clientX || r.left + r.width / 2, ev.clientY || r.top, "+" + fmt(v, true) + " words");
-    render();
-  });
+  ui.writeBtn = h("button", "big-btn", "✍ Hold to write");
+  const stopWriting = () => { ui.writing = false; };
+  ui.writeBtn.style.touchAction = "none";
+  ui.writeBtn.addEventListener("contextmenu", e => e.preventDefault());
+  ui.writeBtn.addEventListener("pointerdown", e => { e.preventDefault(); try { ui.writeBtn.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } ui.writing = true; });
+  ["pointerup", "pointercancel", "lostpointercapture", "blur"].forEach(ev => ui.writeBtn.addEventListener(ev, stopWriting));
+  ui.writeBtn.addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); ui.writing = true; } });
+  ui.writeBtn.addEventListener("keyup", stopWriting);
   p.append(ui.writeBtn);
 
   p.append(h("h3", null, "Publish a fic"));
@@ -320,7 +340,7 @@ function buildFic() {
 function updateFic() {
   const f = game.fic, cost = ficCost();
   setText(ui.ficInfo, `Words: ${fmt(f.words)} (+${fmt(wordsPerSec(), true)}/s) · Kudos: ${fmt(f.kudos, true)} (+${fmt(kudosPerSec(), true)}/s) · Bookmarks: ${f.bookmarks} · Fics published: ${f.total}`);
-  setText(ui.writeBtn, `✍ Write a paragraph (+${fmt(writeValue(), true)} words)`);
+  setText(ui.writeBtn, `✍ ${ui.writing ? "Writing…" : "Hold to write"} · ${fmt(writeValue() * 4 * writeFlow(ui.holdT), true)} words/s · flow x${writeFlow(ui.holdT).toFixed(1)}`);
   FANDOMS.forEach((fd, i) => {
     const b = ui.ficBtns[i];
     setText(b, `${fd.emoji} ${fd.name} — ${f.fics[fd.id]} published · ${fd.desc} (now x${ficBonus(fd.id).toFixed(2)}) · ${fmt(cost)} Words`);
@@ -332,6 +352,7 @@ function updateFic() {
     if (!f.order.length) ui.ficLibrary.append(h("p", "muted", "Nothing published yet. Blank page energy."));
     f.order.slice().reverse().forEach(o => {
       const fd = FANDOMS.find(x => x.id === o.id);
+      if (!fd) return;
       const t = fd.titles[(o.n - 1) % fd.titles.length] + (o.n > fd.titles.length ? ` (Part ${Math.floor((o.n - 1) / fd.titles.length) + 1})` : "");
       ui.ficLibrary.append(h("p", null, `${fd.emoji} "${t}"`));
     });
@@ -349,6 +370,7 @@ function buildShop() {
   p.append(h("h2", null, "Upgrades"));
   p.append(h("p", "muted", "Each one is a little bit stupid, and a lot useful. These reset on every Black Parade."));
   p.append(upgradeList(["shop"]));
+  addAutoToggle(p, "shop", "aShop", "Upgrades");
   return p;
 }
 
@@ -362,7 +384,7 @@ function buildMissions() {
   // choice
   ui.choice = h("div", "choice");
   [["mando", "The Bounty Hunt", "Send squads of isopods out on timed bounties. Pick your risk. Earn Beskar. This is the Way.", "Master it by earning " + fmt(MANDO_GOAL) + " Beskar in one run."],
-   ["void", "The Void Run", "Crack relics for Ducats and collect all " + VOID_PARTS + " Prime parts. Pure RNG, pure farming.", "Master it by collecting every Prime part."]]
+   ["void", "The Void Run", "Open crates for Ducats and collect all " + VOID_PARTS + " frame parts. Mostly luck, mostly waiting.", "Master it by collecting every frame part."]]
     .forEach(([id, title, desc, goal]) => {
       const c = h("div", "card choice-card");
       c.append(h("h3", null, title), h("p", null, desc), h("p", "muted", goal));
@@ -404,7 +426,7 @@ function buildMissions() {
   v.append(h("h3", null, "The Void Run"));
   ui.voidInfo = h("p", "muted");
   v.append(ui.voidInfo);
-  ui.crackBtn = h("button", "big-btn", "Crack a relic");
+  ui.crackBtn = h("button", "big-btn", "Open a crate");
   ui.crackBtn.addEventListener("click", () => { if (!crackRelic()) SFX.deny(); render(); });
   v.append(ui.crackBtn);
   ui.voidLast = h("p", "muted");
@@ -449,12 +471,12 @@ function updateMissions() {
   }
   if (voidActive()) {
     const v = game.mission.void;
-    setText(ui.voidInfo, `Void Traces: ${fmt(v.traces, true)} (+${fmt(voidRate(), true)}/s) · Ducats: ${fmt(v.ducats)} · Relics cracked: ${fmt(v.cracked)} · Prime parts: ${partsHeld()}/${VOID_PARTS}${game.mastered.void ? " · MASTERED ✓" : ""}`);
-    setText(ui.crackBtn, `Crack a ${fx.vRadiant ? "Radiant " : ""}relic (${relicCost()} Traces)`);
+    setText(ui.voidInfo, `Void Dust: ${fmt(v.traces, true)} (+${fmt(voidRate(), true)}/s) · Ducats: ${fmt(v.ducats)} · Crates opened: ${fmt(v.cracked)} · Frame parts: ${partsHeld()}/${VOID_PARTS}${game.mastered.void ? " · MASTERED ✓" : ""}`);
+    setText(ui.crackBtn, `Open a ${fx.vRadiant ? "better " : ""}crate (${relicCost()} Dust)`);
     setDisabled(ui.crackBtn, v.traces < relicCost());
     const l = v.last;
-    setText(ui.voidLast, !l ? "Nothing cracked yet." : l.tier === 2
-      ? (l.dupe ? `Duplicate Prime part! Sold for ${fmt(l.ducats)} Ducats.` : `PRIME PART: ${PARTS[l.part]}! Production x1.3.`)
+    setText(ui.voidLast, !l ? "Nothing opened yet." : l.tier === 2
+      ? (l.dupe ? `Duplicate frame part! Sold for ${fmt(l.ducats)} Ducats.` : `FRAME PART: ${PARTS[l.part]}! Production x1.3.`)
       : `${l.tier === 0 ? "Common" : "Uncommon"} drop: +${fmt(l.ducats)} Ducats.`);
     ui.partEls.forEach((el, i) => setCls(el, "have", v.parts[i]));
   }
@@ -464,8 +486,9 @@ function updateMissions() {
 function buildParade() {
   const p = h("section", "panel");
   p.append(h("h2", null, "The Black Parade"));
+  p.append(h("p", "muted", "You used to march. Nobody leads a parade like someone who has actually done it: you set the tempo, and every tiny leg falls in behind you."));
   ui.paradeInfo = h("div", "card");
-  ui.paradeBtn = h("button", "big-btn", "Welcome to the Black Parade");
+  ui.paradeBtn = h("button", "big-btn", "Lead the Black Parade");
   ui.paradeBtn.addEventListener("click", () => {
     if (!confirm("Start a Black Parade?\n\nYour Isopods, generators, gum, binturongs and upgrades reset. Eyeliner, its tree, and mission mastery stay.")) return;
     if (blackParade()) selectTab("missions");
@@ -476,6 +499,9 @@ function buildParade() {
   ui.paradeInfo.prepend(ui.paradeText);
   p.append(ui.paradeInfo);
 
+  p.append(h("h3", null, "Autobuyers"));
+  p.append(h("p", "muted", "Hire a few section leaders. Each one rebuys its whole tab after every reset (permanent, bought with Eyeliner). Toggle them on their own tabs."));
+  p.append(upgradeList(["auto"], { showOwned: true, showLocked: true }));
   const branches = [["root", "The Start"], ["Helena", "Helena (production)"], ["Teenagers", "Teenagers (active play)"], ["Last Words", "Famous Last Words (offline & auto)"], ["Missions", "Na Na Na (missions)"]];
   const tree = h("div", "tree");
   branches.forEach(([id, title]) => {
@@ -533,10 +559,6 @@ function buildLog() {
   ui.msList = h("div", "ms-list");
   ui.msRows = TEASER_MILESTONES.map(m => { const d = h("div", "ms", m.name); ui.msList.append(d); return d; });
   p.append(ui.msList);
-  p.append(h("h2", null, "Achievements"));
-  ui.achGrid = h("div", "ach-grid");
-  ui.achEls = ACHIEVEMENTS.map(a => { const d = h("div", "ach"); d.append(h("b", null, a.name), h("span", null, a.desc)); ui.achGrid.append(d); return d; });
-  p.append(ui.achGrid);
   p.append(h("h2", null, "Story so far"));
   ui.logList = h("div", "log-list");
   p.append(ui.logList);
@@ -545,7 +567,6 @@ function buildLog() {
 }
 function updateLog() {
   TEASER_MILESTONES.forEach((m, i) => setCls(ui.msRows[i], "done", game.ms[m.id]));
-  ACHIEVEMENTS.forEach((a, i) => setCls(ui.achEls[i], "done", game.ach[a.id]));
   if (ui.logCount !== game.log.length) {
     ui.logCount = game.log.length;
     ui.logList.textContent = "";
@@ -631,7 +652,7 @@ function showWelcomeBack(r, title, intro, buttonText) {
   if (r.ducats > 0) items.push(`+${fmt(r.ducats)} Ducats`);
   if (r.words > 0) items.push(`+${fmt(r.words)} Words`);
   if (r.kudos > 0) items.push(`+${fmt(r.kudos, true)} Kudos`);
-  if (r.relics > 0) items.push(`${fmt(r.relics)} relics cracked`);
+  if (r.relics > 0) items.push(`${fmt(r.relics)} crates opened`);
   if (items.length) lines.push(items.join(" · "));
   showModal(title || "Welcome back!", lines, buttonText || "Thanks, isopods");
 }
@@ -676,54 +697,125 @@ function updateAbil() {
 }
 
 // ---------- Tiny Room ----------
+// Aquatic bedroom: bunk bed (she sleeps up top), desk underneath with two monitors and the Empire terrarium,
+// Mars's tank and the empty fish tank along the opposite wall.
 const ROOM_SVG = `
-<svg viewBox="0 0 480 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lorelai's tiny room">
-  <rect width="480" height="270" fill="#1a1620"/>
-  <rect y="205" width="480" height="65" fill="#2a2230"/>
-  <rect x="190" y="22" width="90" height="70" rx="4" fill="#0e1a2e" stroke="#4b4358" stroke-width="4"/>
-  <path d="M235 22v70M190 57h90" stroke="#4b4358" stroke-width="3"/>
-  <circle cx="258" cy="40" r="9" fill="#e9e4d0"/>
-  <rect x="12" y="150" width="130" height="58" rx="6" fill="#3a2a3f"/>
-  <rect x="12" y="150" width="130" height="22" rx="6" fill="#c4122f"/>
-  <rect x="18" y="140" width="40" height="18" rx="8" fill="#ece7db"/>
-  <rect x="300" y="28" width="60" height="40" fill="#0b0b0e" stroke="#c4122f" stroke-width="2"/>
-  <text x="330" y="52" fill="#ece7db" font-size="9" text-anchor="middle" font-family="serif">THE BLACK</text>
-  <text x="330" y="62" fill="#c4122f" font-size="9" text-anchor="middle" font-family="serif">PARADE</text>
-  <rect x="150" y="178" width="320" height="30" fill="#33293a"/>
-  <rect x="150" y="174" width="320" height="6" fill="#4b4358"/>
+<svg viewBox="0 0 560 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lorelai's tiny room">
+  <defs>
+    <linearGradient id="wallG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f3d4f"/><stop offset="1" stop-color="#165a6c"/></linearGradient>
+    <linearGradient id="seaG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a8bb8"/><stop offset="1" stop-color="#0a3560"/></linearGradient>
+    <linearGradient id="terraG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d3d2a"/><stop offset="1" stop-color="#0d1c14"/></linearGradient>
+    <linearGradient id="scrG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a2a6a"/><stop offset="1" stop-color="#14304a"/></linearGradient>
+    <radialGradient id="lampG"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".55"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>
+  </defs>
+  <!-- walls & floor -->
+  <rect width="560" height="290" fill="url(#wallG)"/>
+  <g stroke="#ffffff" stroke-opacity=".07" fill="none" stroke-width="2">
+    <path d="M0 120q20-10 40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0"/>
+    <path d="M0 150q20-10 40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0"/>
+  </g>
+  <rect y="238" width="560" height="52" fill="#1f3a44"/>
+  <path d="M0 252H560M0 266H560M0 280H560" stroke="#0e2229" stroke-width="2"/>
+  <ellipse cx="190" cy="268" rx="104" ry="14" fill="#1b6f82"/><ellipse cx="190" cy="268" rx="80" ry="9" fill="none" stroke="#2f93a6" stroke-width="2"/>
+
+  <!-- jellyfish string lights -->
+  <path d="M276 10Q410 30 552 10" stroke="#0a2530" stroke-width="2" fill="none"/>
+  <g>
+    <circle cx="306" cy="22" r="6" fill="#ff9fd2" opacity=".85"/><circle cx="352" cy="28" r="6" fill="#9fe7ff" opacity=".85"/>
+    <circle cx="410" cy="30" r="6" fill="#d6a8ff" opacity=".85"/><circle cx="470" cy="26" r="6" fill="#9fffd0" opacity=".85"/><circle cx="520" cy="18" r="6" fill="#ffd89f" opacity=".85"/>
+  </g>
+  <!-- porthole + whale -->
+  <circle cx="354" cy="78" r="30" fill="url(#seaG)" stroke="#b08d57" stroke-width="6"/>
+  <path d="M338 88q14-12 28-2q-12 12-28 2z" fill="#0a2a4a" opacity=".6"/><circle cx="366" cy="64" r="2" fill="#bfe3f5"/><circle cx="370" cy="58" r="1.5" fill="#bfe3f5"/>
+  <g transform="translate(470 82)"><ellipse rx="40" ry="17" fill="#3b86b8"/><path d="M36 -4q16-14 22-4q-8 4-8 10q10 0 8 8q-14 0-22-8z" fill="#3b86b8"/><ellipse cy="6" rx="28" ry="6" fill="#bfe3f5" opacity=".6"/><circle cx="-22" cy="-4" r="2.2" fill="#0b0d12"/></g>
+
+  <!-- bunk bed -->
+  <g id="bunk">
+    <rect x="10" y="36" width="9" height="208" fill="#8a6a46"/><rect x="255" y="36" width="9" height="208" fill="#8a6a46"/>
+    <rect x="10" y="40" width="254" height="4" fill="#6f5436"/><rect x="10" y="52" width="254" height="3" fill="#6f5436"/>
+    <rect x="12" y="62" width="250" height="22" rx="4" fill="#caa57a"/>
+    <rect x="16" y="52" width="242" height="18" rx="8" fill="#2a7fb5"/>
+    <path d="M20 62q10-6 20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0" stroke="#7cc4e8" stroke-width="2" fill="none" opacity=".7"/>
+    <ellipse cx="38" cy="50" rx="19" ry="8" fill="#eaf3f5"/>
+    <rect x="228" y="84" width="5" height="156" fill="#6f5436"/><rect x="243" y="84" width="5" height="156" fill="#6f5436"/>
+    <path d="M228 100H248M228 120H248M228 140H248M228 160H248M228 180H248M228 200H248M228 220H248" stroke="#8a6a46" stroke-width="4"/>
+  </g>
+  <!-- desk -->
+  <rect x="22" y="183" width="6" height="56" fill="#9b7a53"/><rect x="214" y="183" width="6" height="56" fill="#9b7a53"/>
+  <rect x="18" y="176" width="206" height="8" rx="2" fill="#d2b389"/>
+  <!-- vertical monitor (left) -->
+  <rect x="34" y="98" width="32" height="70" rx="3" fill="#0b0b0e"/>
+  <rect x="37" y="101" width="26" height="64" fill="url(#scrG)"/>
+  <path d="M40 108h20M40 114h14M40 120h18M40 126h12M40 132h20M40 138h16" stroke="#cdb8ff" stroke-width="2" opacity=".6"/>
+  <rect x="47" y="168" width="6" height="8" fill="#222"/>
+  <!-- main monitor -->
+  <rect x="72" y="118" width="86" height="50" rx="3" fill="#0b0b0e"/>
+  <rect x="75" y="121" width="80" height="44" fill="#10243a"/>
+  <rect x="80" y="126" width="26" height="18" fill="#1a4a30"/><rect x="82" y="132" width="10" height="6" rx="3" fill="#9aa3b2"/>
+  <path d="M112 128h38M112 134h30M112 140h34M80 152h70" stroke="#6fb3d6" stroke-width="2" opacity=".7"/>
+  <rect x="109" y="168" width="12" height="8" fill="#222"/>
+  <rect x="82" y="173" width="60" height="4" rx="1" fill="#1b1b22"/><ellipse cx="150" cy="175" rx="5" ry="3" fill="#1b1b22"/>
+  <!-- chair -->
+  <rect x="104" y="200" width="42" height="40" rx="12" fill="#1c1c26"/><rect x="120" y="204" width="10" height="32" rx="4" fill="#c4122f"/>
+
+  <!-- The Empire (terrarium on the desk) -->
+  <g id="empire">
+    <polygon points="196,124 232,124 250,176 178,176" fill="url(#lampG)"/>
+    <rect x="164" y="124" width="82" height="52" fill="url(#terraG)"/>
+    <path d="M165 160q10-5 20 0t20 0t20 0t20 0v16h-80z" fill="#5a4130"/>
+    <rect x="165" y="168" width="80" height="8" fill="#43301f"/>
+    <circle cx="176" cy="172" r="2" fill="#7a6a5a"/><circle cx="214" cy="173" r="2.5" fill="#6a5a4a"/><circle cx="236" cy="171" r="2" fill="#7a6a5a"/>
+    <g><rect x="174" y="148" width="36" height="14" rx="7" fill="#7a5230"/><ellipse cx="177" cy="155" rx="3" ry="6.5" fill="#a07044"/><path d="M186 150q6 5 0 10M196 150q6 5 0 10" stroke="#5a3a1e" stroke-width="1.5" fill="none"/></g>
+    <ellipse cx="216" cy="159" rx="9" ry="3.5" fill="#4f7a3a"/><ellipse cx="228" cy="158" rx="7" ry="3" fill="#5f8f46"/>
+    <path d="M236 160q-3-16-12-20M236 160q2-18-1-26M236 160q8-12 12-14" stroke="#5da04a" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <g id="isoDots" fill="#aab2c0" stroke="#5b6272" stroke-width=".6"></g>
+    <rect x="164" y="124" width="82" height="52" fill="none" stroke="#9fd3c9" stroke-width="2"/>
+    <path d="M170 128l12 0" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>
+    <rect x="160" y="118" width="90" height="7" rx="2" fill="#2a2a33"/>
+    <circle cx="176" cy="121.5" r="1" fill="#555"/><circle cx="184" cy="121.5" r="1" fill="#555"/><circle cx="192" cy="121.5" r="1" fill="#555"/>
+    <rect x="208" y="110" width="30" height="8" rx="3" fill="#2a2a33"/><rect x="214" y="116" width="18" height="2" fill="#ffe9a8"/>
+    <rect x="186" y="177" width="38" height="5" rx="1" fill="#1a1620"/><text x="205" y="181.5" font-size="4.5" fill="#6f8f5c" text-anchor="middle" font-family="sans-serif">THE EMPIRE</text>
+  </g>
+
+  <!-- dresser along the other wall -->
+  <rect x="290" y="190" width="262" height="48" fill="#6b5238"/><rect x="286" y="185" width="270" height="7" rx="2" fill="#8a6a46"/>
+  <path d="M420 192v46" stroke="#4a3826" stroke-width="2"/>
+  <circle cx="350" cy="214" r="3" fill="#caa57a"/><circle cx="488" cy="214" r="3" fill="#caa57a"/>
 
   <!-- Mars's tank -->
   <g id="marsTank">
-    <rect x="160" y="104" width="140" height="70" fill="#162018" stroke="#6f8f5c" stroke-width="3"/>
-    <circle id="marsLamp" cx="190" cy="112" r="26" fill="#e3b341" opacity="0"/>
-    <rect x="160" y="160" width="140" height="14" fill="#7a6a4a"/>
-    <path d="M250 160q10-18 24 0z" fill="#5a5560"/>
-    <g id="marsGecko">
-      <path d="M208 150q-18 4-26-8" stroke="#d9b24c" stroke-width="6" fill="none" stroke-linecap="round"/>
-      <ellipse cx="222" cy="150" rx="22" ry="9" fill="#e3b341"/>
-      <circle cx="214" cy="147" r="2" fill="#7a4a1a"/><circle cx="224" cy="146" r="2" fill="#7a4a1a"/><circle cx="232" cy="148" r="2" fill="#7a4a1a"/>
-      <ellipse cx="246" cy="148" rx="10" ry="7" fill="#efc24f"/>
-      <circle cx="250" cy="145" r="2" fill="#0b0d12"/>
-    </g>
+    <circle id="marsLamp" cx="359" cy="130" r="40" fill="#e3b341" opacity="0"/>
+    <rect x="300" y="124" width="118" height="62" fill="#1a2a1f" fill-opacity=".75"/>
+    <rect x="301" y="172" width="116" height="14" fill="#d7bb86"/>
+    <path d="M306 172q4-8 8 0M310 172q2-12 8 0" stroke="#7a9a5a" stroke-width="2" fill="none"/>
+    <path d="M378 172q8-20 28 0z" fill="#6b6475"/>
+    <rect x="320" y="176" width="14" height="6" rx="3" fill="#8fb7c4"/>
+    <g transform="translate(346 150) scale(.65)"><g id="marsGecko">
+      <path d="M12 24C-6 30-22 22-40 30" stroke="#e8c25a" stroke-width="9" fill="none" stroke-linecap="round"/>
+      <path d="M30 30l-2 9M60 28l3 9" stroke="#c29a3a" stroke-width="6" stroke-linecap="round"/>
+      <path d="M20 30l-6 9M52 29l5 9" stroke="#d9b24c" stroke-width="6" stroke-linecap="round"/>
+      <ellipse cx="34" cy="22" rx="28" ry="12" fill="#efc858"/>
+      <ellipse cx="34" cy="29" rx="24" ry="5" fill="#f8e6a8" opacity=".8"/>
+      <path d="M58 14q16-4 24 6q-2 10-14 11q-12 0-14-8z" fill="#f2cf68"/>
+      <g fill="#8a5a2a"><circle cx="22" cy="15" r="2.2"/><circle cx="32" cy="12" r="2.2"/><circle cx="44" cy="14" r="2.2"/><circle cx="28" cy="24" r="2.2"/><circle cx="40" cy="22" r="2.2"/><circle cx="-8" cy="28" r="2.2"/><circle cx="-22" cy="25" r="2.2"/><circle cx="-34" cy="29" r="2.2"/></g>
+      <circle cx="72" cy="17" r="4.5" fill="#f7e08a" stroke="#8a5a2a" stroke-width=".8"/><ellipse cx="72" cy="17" rx="1" ry="3.6" fill="#1a1208"/><circle cx="73.2" cy="15.6" r=".9" fill="#fff"/>
+      <path d="M76 25q4 1 7-2" stroke="#8a5a2a" fill="none" stroke-width="1.2"/>
+    </g></g>
+    <rect x="300" y="124" width="118" height="62" fill="none" stroke="#6f8f5c" stroke-width="3"/>
+    <path d="M332 118a27 14 0 0 1 54 0z" fill="#3a3a44"/><rect x="354" y="112" width="10" height="6" fill="#555"/>
   </g>
 
   <!-- Fish tank (no fish) -->
   <g id="fishTank">
-    <rect id="waterRect" x="318" y="170" width="140" height="0" fill="#2e6f9a" opacity="0.55"/>
-    <rect id="gravelRect" x="318" y="164" width="140" height="10" fill="#8a7f6a" hidden/>
-    <g id="castle" hidden><rect x="340" y="140" width="28" height="24" fill="#c28bd4"/><rect x="340" y="134" width="6" height="8" fill="#c28bd4"/><rect x="351" y="134" width="6" height="8" fill="#c28bd4"/><rect x="362" y="134" width="6" height="8" fill="#c28bd4"/><rect x="349" y="150" width="10" height="14" fill="#1a1620"/></g>
-    <g id="bubbles" hidden fill="none" stroke="#bfe3f5" stroke-width="1.5"><circle class="bub b1" cx="420" cy="160" r="3"/><circle class="bub b2" cx="426" cy="150" r="2"/><circle class="bub b3" cx="418" cy="138" r="4"/></g>
-    <g id="fishSign" hidden><rect x="380" y="108" width="62" height="20" fill="#ece7db"/><text x="411" y="122" font-size="9" text-anchor="middle" fill="#0b0b0e" font-family="sans-serif">FISH WANTED</text></g>
-    <g id="gerald" hidden opacity="0.35"><path d="M378 122q14-12 30 0q-16 12-30 0zM408 122l10-7v14z" fill="none" stroke="#bfe3f5" stroke-width="1.5" stroke-dasharray="3 2"/></g>
-    <rect x="318" y="100" width="140" height="74" fill="none" stroke="#9fb6c8" stroke-width="3"/>
-  </g>
-
-  <!-- Isopod Empire bin -->
-  <g id="isoBin">
-    <rect x="30" y="212" width="110" height="44" rx="5" fill="#241e2a" stroke="#6f8f5c" stroke-width="3"/>
-    <rect x="30" y="238" width="110" height="18" fill="#3e2f22"/>
-    <g id="isoDots" fill="#9aa3b2"></g>
-    <text x="85" y="206" fill="#6f8f5c" font-size="10" text-anchor="middle" font-family="sans-serif">THE EMPIRE</text>
+    <rect x="432" y="112" width="118" height="74" fill="#9fd3e8" fill-opacity=".08"/>
+    <rect id="waterRect" x="435" y="183" width="112" height="0" fill="#2e6f9a" opacity=".55"/>
+    <rect id="gravelRect" x="435" y="174" width="112" height="9" fill="#8a7f6a" hidden/>
+    <g id="castle" hidden><rect x="450" y="154" width="30" height="21" fill="#c28bd4"/><rect x="450" y="148" width="6" height="8" fill="#c28bd4"/><rect x="462" y="148" width="6" height="8" fill="#c28bd4"/><rect x="474" y="148" width="6" height="8" fill="#c28bd4"/><rect x="460" y="162" width="10" height="13" fill="#1a1620"/></g>
+    <g id="bubbles" hidden fill="none" stroke="#bfe3f5" stroke-width="1.5"><circle class="bub b1" cx="520" cy="170" r="3"/><circle class="bub b2" cx="526" cy="160" r="2"/><circle class="bub b3" cx="518" cy="148" r="4"/></g>
+    <g id="fishSign" hidden><rect x="486" y="124" width="58" height="18" fill="#ece7db"/><text x="515" y="136.5" font-size="8" text-anchor="middle" fill="#0b0b0e" font-family="sans-serif">FISH WANTED</text></g>
+    <g id="gerald" hidden opacity=".35"><path d="M470 150q14-12 30 0q-16 12-30 0zM500 150l10-7v14z" fill="none" stroke="#bfe3f5" stroke-width="1.5" stroke-dasharray="3 2"/></g>
+    <rect x="432" y="112" width="118" height="74" fill="none" stroke="#9fb6c8" stroke-width="3"/>
+    <rect x="430" y="106" width="122" height="7" rx="2" fill="#22222b"/><rect x="438" y="112" width="104" height="2" fill="#9fe7ff" opacity=".6"/>
   </g>
 </svg>`;
 
@@ -732,7 +824,7 @@ function svgShow(e, on) { if (e._s !== on) { e._s = on; e.toggleAttribute("hidde
 function buildRoom() {
   const p = h("section", "panel");
   p.append(h("h2", null, "Lorelai's Tiny Room"));
-  p.append(h("p", "muted", "Every empire starts somewhere. This one started in a very small room, with a very large number of isopods."));
+  p.append(h("p", "muted", "Top bunk is for sleeping. The desk underneath is where the real work happens: two monitors, one terrarium, and an empire."));
   const scene = h("div", "room-scene");
   scene.innerHTML = ROOM_SVG;
   p.append(scene);
@@ -746,8 +838,8 @@ function buildRoom() {
   const dotG = scene.querySelector("#isoDots");
   for (let i = 0; i < 14; i++) {
     const e = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
-    e.setAttribute("cx", 42 + (i % 7) * 15); e.setAttribute("cy", i < 7 ? 228 : 246);
-    e.setAttribute("rx", 5); e.setAttribute("ry", 3.5); e.setAttribute("hidden", "");
+    e.setAttribute("cx", 172 + (i % 7) * 10 + (i >= 7 ? 5 : 0)); e.setAttribute("cy", i < 7 ? 164 : 170);
+    e.setAttribute("rx", 3.4); e.setAttribute("ry", 2.3); e.setAttribute("hidden", "");
     dotG.append(e); ui.room.dots.push(e);
   }
 
@@ -784,7 +876,7 @@ function buildRoom() {
 }
 function updateRoom() {
   const r = ui.room;
-  // Isopod bin fills up as the empire grows.
+  // The Empire fills up as it grows.
   const n = Math.min(14, Math.floor(Math.log10(game.lifeIso + 1) * 1.2));
   r.dots.forEach((d, i) => svgShow(d, i < n));
   // Fish tank stages.
@@ -792,7 +884,7 @@ function updateRoom() {
   if (r.sig !== String(t)) {
     r.sig = String(t);
     const wh = t >= 1 ? 62 : 0;
-    r.water.setAttribute("height", wh); r.water.setAttribute("y", 172 - wh);
+    r.water.setAttribute("height", wh); r.water.setAttribute("y", 183 - wh);
     svgShow(r.gravel, t >= 2); svgShow(r.castle, t >= 3); svgShow(r.bubbles, t >= 4);
     svgShow(r.sign, t >= 5); svgShow(r.gerald, t >= 6);
   }
@@ -832,7 +924,7 @@ const CHIPS = [
   { id: "eye", label: "Eyeliner", show: g => g.eyeEarned > 0, val: () => fmt(game.eyeliner), rate: () => `x${eyeMult().toFixed(2)}` },
   { id: "kj", label: "Killjoys", show: g => g.kjEarned > 0, val: () => fmt(game.killjoys), rate: () => `x${kjMult().toFixed(2)}` },
   { id: "beskar", label: "Beskar", show: () => mandoActive(), val: () => fmt(game.mission.mando.beskar), rate: () => "" },
-  { id: "traces", label: "Void Traces", show: () => voidActive(), val: () => fmt(game.mission.void.traces), rate: () => `${fmt(voidRate(), true)}/s` },
+  { id: "traces", label: "Void Dust", show: () => voidActive(), val: () => fmt(game.mission.void.traces), rate: () => `${fmt(voidRate(), true)}/s` },
   { id: "ducats", label: "Ducats", show: () => voidActive(), val: () => fmt(game.mission.void.ducats), rate: () => "" },
 ];
 
@@ -912,6 +1004,7 @@ function buildUI() {
 
 function render() {
   updateHeader();
+  updateAutoToggles();
   updateEvent();
   updateQtyBars();
   switch (ui.tab) {

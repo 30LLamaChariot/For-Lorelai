@@ -25,11 +25,12 @@ const EYE_PER = 0.1;            // each Eyeliner earned this epoch = +10% produc
 const KJ_DIV = 50;              // Danger Days: gain = floor(KJ_K * sqrt(eyeEarned / KJ_DIV))
 const KJ_K = 1.5;
 const KJ_PER = 1.0;             // each Killjoy = +100% production
+const EYE_COST_MULT = 10;       // every Eyeliner-tree upgrade costs this many times its base cost
 const MASTERY_MULT = 3;         // each completed mission mastery = x3 production (permanent)
 
 // ---- Mission goals ----
 const MANDO_GOAL = 12000;       // lifetime Beskar earned in a single run to master the Bounty Hunt
-const VOID_PARTS = 6;           // Prime parts to collect to master the Void Run
+const VOID_PARTS = 6;           // parts to collect to master the Void Run
 
 // ---- The Final Upgrade ----
 const FINAL_COST = 1e25;        // isopods (in one run, after Danger Days). ~1h of maxed-out AFK, tune to taste.
@@ -40,6 +41,8 @@ const OFFLINE_BASE_CAP_H = 8;   // hours of offline time counted (upgrades raise
 
 // ---- Economy ----
 const COST_GROWTH = 1.15;
+// Max you can own of each generator (tier 1..16). Once maxed, its row disappears from the farm.
+const GEN_MAX = [200, 200, 200, 150, 150, 150, 100, 100, 100, 75, 75, 50, 50, 25, 25, 10];
 const GEN_MILESTONES = [10, 25, 50, 75, 100, 125, 150, 200, 250, 300, 400, 500, 600, 700, 800, 1000]; // each x2
 
 // ---- Fanfic Archive ----

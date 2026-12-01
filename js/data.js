@@ -36,16 +36,16 @@ for (let i = 8; i < GENS.length; i++) {
 
 // ---------- Missions ----------
 const BOUNTIES = [
-  { id: "e", name: "Mudhorn Wrangling", dur: 20, reward: 6, chance: 0.95, flavor: "Easy. Mostly mud." },
-  { id: "m", name: "Guild Hit Job", dur: 90, reward: 40, chance: 0.8, flavor: "Reasonable risk. Reasonable pay." },
-  { id: "h", name: "Rescue The Asset", dur: 300, reward: 250, chance: 0.6, flavor: "Small, green, big ears. Nothing else is known." },
+  { id: "e", name: "Easy Bounty", dur: 20, reward: 6, chance: 0.95, flavor: "Easy. Mostly mud." },
+  { id: "m", name: "Normal Bounty", dur: 90, reward: 40, chance: 0.8, flavor: "Reasonable risk. Reasonable pay." },
+  { id: "h", name: "Hard Bounty", dur: 300, reward: 250, chance: 0.6, flavor: "Small, green, big ears. Nothing else is known." },
 ];
-const PARTS = ["Chassis", "Neuroptics", "Systems", "Blueprint", "Carapace", "Pleopods"];
+const PARTS = ["Head", "Body", "Arms", "Legs", "Core", "Blueprint"];
 const RELIC_COST = 100;
 const RELIC_COST_RADIANT = 300;
 const RELIC_ODDS = { n: [0.7, 0.25, 0.05], r: [0.25, 0.45, 0.3] };
 const RELIC_DUCATS = [10, 30, 400]; // common, uncommon, duplicate rare
-const VOID_BASE_RATE = 2;           // Void Traces per second before upgrades
+const VOID_BASE_RATE = 2;           // Void Dust per second before upgrades
 
 // ---------- Upgrades ----------
 // fx: [stat, op, value]. op: "x" multiply, "+" add, "b" set true.
@@ -133,22 +133,29 @@ U("man_c2", "mando", "Jetpack Insurance", "+10% bounty success chance", "beskar"
 U("man_s3", "mando", "A Fourth Squad", "+1 bounty slot", "beskar", 3500, [["bSlots", "+", 1]], mandoOn);
 U("man_g2", "mando", "This Is The Way", "ALL production x3", "beskar", 5000, [["global", "x", 3]], mandoOn);
 
-// -- Void: Warframe relics (Ducats) --
+// -- Void Run: crates (Ducats) --
 const voidOn = g => g.mission.choice === "void" || g.mission.choice === "both";
-U("void_rad", "void", "Radiant Refinement", "Relics are refined: far better odds (costs 3x Traces)", "ducats", 100, [["vRadiant", "b", 1]], voidOn);
-U("void_r1", "void", "Fissure Scanner", "Void Trace income x2", "ducats", 60, [["vRate", "x", 2]], voidOn);
-U("void_auto", "void", "Auto-Crack Relics", "Relics crack themselves when you have the Traces", "ducats", 400, [["vAuto", "b", 1]], voidOn);
-U("void_r2", "void", "Resource Booster", "Void Trace income x2", "ducats", 300, [["vRate", "x", 2]], voidOn);
-U("void_d1", "void", "Syndicate Standing", "Ducat drops x2", "ducats", 500, [["vDucat", "x", 2]], voidOn);
-U("void_g1", "void", "Void Aura", "ALL production x2", "ducats", 800, [["global", "x", 2]], voidOn);
-U("void_r3", "void", "Nekros Loot Run", "Void Trace income x3", "ducats", 2500, [["vRate", "x", 3]], voidOn);
-U("void_d2", "void", "Baro Ki'Teer's Discount", "Ducat drops x2", "ducats", 5000, [["vDucat", "x", 2]], voidOn);
-U("void_r4", "void", "Hydroid's Pirate Plunder", "Void Trace income x3", "ducats", 12000, [["vRate", "x", 3]], voidOn);
-U("void_g2", "void", "Operator Amp", "ALL production x3", "ducats", 20000, [["global", "x", 3]], voidOn);
+U("void_rad", "void", "Better Crates", "Crates have far better odds (cost 3x Dust)", "ducats", 100, [["vRadiant", "b", 1]], voidOn);
+U("void_r1", "void", "Dust Scanner", "Void Dust income x2", "ducats", 60, [["vRate", "x", 2]], voidOn);
+U("void_auto", "void", "Auto-Open Crates", "Crates open themselves when you have the Dust", "ducats", 400, [["vAuto", "b", 1]], voidOn);
+U("void_r2", "void", "Dust Booster", "Void Dust income x2", "ducats", 300, [["vRate", "x", 2]], voidOn);
+U("void_d1", "void", "Better Prices", "Ducat drops x2", "ducats", 500, [["vDucat", "x", 2]], voidOn);
+U("void_g1", "void", "Void Glow", "ALL production x2", "ducats", 800, [["global", "x", 2]], voidOn);
+U("void_r3", "void", "Big Dust Haul", "Void Dust income x3", "ducats", 2500, [["vRate", "x", 3]], voidOn);
+U("void_d2", "void", "Trader's Discount", "Ducat drops x2", "ducats", 5000, [["vDucat", "x", 2]], voidOn);
+U("void_r4", "void", "Pirate Plunder", "Void Dust income x3", "ducats", 12000, [["vRate", "x", 3]], voidOn);
+U("void_g2", "void", "Void Amp", "ALL production x3", "ducats", 20000, [["global", "x", 3]], voidOn);
+
+// -- Autobuyers (kind "auto": bought with Eyeliner, never reset). Each rebuys its tab after every reset. --
+const afterParade = g => g.stats.totalParades >= 1;
+U("aut_gens", "auto", "Autobuyer: Isopod Farm", "Automatically buys generators (toggle on the Farm tab)", "eye", 2, [["aGens", "b", 1]], afterParade);
+U("aut_shop", "auto", "Autobuyer: Upgrades", "Automatically buys Isopod upgrades (toggle on the Upgrades tab)", "eye", 4, [["aShop", "b", 1]], afterParade);
+U("aut_gum", "auto", "Autobuyer: Gum Factory", "Automatically buys factories and gum upgrades", "eye", 6, [["aGum", "b", 1]], afterParade);
+U("aut_sanc", "auto", "Autobuyer: Sanctuary", "Automatically buys binturongs and musk upgrades", "eye", 8, [["aSanc", "b", 1]], afterParade);
 
 // -- Eyeliner tree (Black Parade). req = prerequisite id. --
 function E(id, name, desc, cost, fx, reqId, branch) {
-  U(id, "eye", name, desc, "eye", cost, fx, g => !reqId || !!g.up[reqId]);
+  U(id, "eye", name, desc, "eye", cost * EYE_COST_MULT, fx, g => !reqId || !!g.up[reqId]);
   UPGRADES[UPGRADES.length - 1].branch = branch;
   UPGRADES[UPGRADES.length - 1].reqId = reqId || null;
 }
@@ -162,10 +169,10 @@ E("et2", "Thank You For The Venom", "Sugar Rush power +3x", 20, [["sugarMult", "
 E("et3", "Mama", "Mini-events: twice as often, twice as strong", 100, [["eventRate", "x", 2], ["eventPower", "x", 2]], "et2", "Teenagers");
 E("et4", "Welcome To The Black Parade", "Sugar Rush triggers automatically", 500, [["autoSugar", "b", 1]], "et3", "Teenagers");
 E("ef1", "Famous Last Words", "Offline progress +25% efficiency", 3, [["offEff", "+", 0.25]], "e0", "Last Words");
-E("ef2", "I Don't Love You", "Generators buy themselves", 25, [["autoBuy", "b", 1]], "ef1", "Last Words");
+E("ef2", "I Don't Love You", "Autobuyers spend 50% of your currency per pass instead of 25%", 25, [["autoBig", "b", 1]], "ef1", "Last Words");
 E("ef3", "The Ghost Of You", "Offline progress counts +4 more hours", 120, [["offCap", "+", 4]], "ef2", "Last Words");
 E("ef4", "Cemetery Drive", "Offline progress +25% efficiency (full speed)", 600, [["offEff", "+", 0.25]], "ef3", "Last Words");
-E("em1", "Na Na Na", "Mission income x2 (Beskar and Void Traces)", 10, [["bReward", "x", 2], ["vRate", "x", 2]], "e0", "Missions");
+E("em1", "Na Na Na", "Mission income x2 (Beskar and Void Dust)", 10, [["bReward", "x", 2], ["vRate", "x", 2]], "e0", "Missions");
 
 // -- Killjoy tree (Danger Days). Never resets. --
 function K(id, name, desc, cost, fx, reqId) {
@@ -199,21 +206,30 @@ UPGRADES.forEach(u => (UP_BY_ID[u.id] = u));
 
 // ---------- Fanfic fandoms: each one boosts a different mechanic ----------
 const FANDOMS = [
-  { id: "mcr", name: "MCR AU", emoji: "🖤", desc: "+5% Eyeliner gain per fic", titles: [
+  { id: "mcr", name: "MCR (The Band)", emoji: "🖤", desc: "+5% Eyeliner gain per fic", titles: [
     "Teenagers (But They're Roommates)", "Helena, Slow Burn, 400k Words", "Coffee Shop AU: The Black Parade",
-    "Mikey Gets A Cat (Fluff)", "Canon Divergence: Everyone Goes To Therapy", "I'm Not Okay (Hurt/Comfort)"] },
+    "Canon Divergence: Everyone Goes To Therapy", "Tour Bus, Five People, One Bunk", "I'm Not Okay (Hurt/Comfort)"] },
+  { id: "gerard", name: "Gerard Way", emoji: "🎤", desc: "+5% ALL production per fic", titles: [
+    "Gerard Finds A Stray Cat (Fluff)", "Gerard And The Very Large Sketchbook", "Gerard Gets Lost In A Hardware Store",
+    "Gerard Learns To Cook (Disaster)", "Gerard Writes A Comic At 3AM", "Gerard Adopts An Isopod"] },
+  { id: "mikey", name: "Mikey Way", emoji: "🎸", desc: "+5% Gum production per fic", titles: [
+    "Mikey Gets A Cat (Fluff)", "Mikey And The Quiet Bus Ride", "Mikey Forgets His Bass (Again)",
+    "Mikey Reads Comics On The Floor", "Mikey's Very Long Nap", "Mikey Chews Gum In Silence"] },
+  { id: "frank", name: "Frank Iero", emoji: "🔥", desc: "+5% scoop power per fic", titles: [
+    "Frank Falls Off The Stage (Fluff)", "Frank And The Dog Who Loved Him", "Frank Wants To Fix The Van",
+    "Frank Learns A New Chord", "Frank Has Too Much Energy: A Study", "Frank's Jacket Collection"] },
+  { id: "ray", name: "Ray Toro", emoji: "🎶", desc: "+5% Popcorn Musk production per fic", titles: [
+    "Ray Plays A Solo For A Binturong", "Ray's Hair Gets Its Own Chapter", "Ray And The Quiet Evening",
+    "Ray Fixes The Amp (Gently)", "Ray Teaches Guitar To Someone Small", "Ray Brings Snacks For Everyone"] },
+  { id: "bob", name: "Bob Bryar", emoji: "🥁", desc: "+5% Void Dust income per fic", titles: [
+    "Bob Keeps The Beat Together", "Bob And The Missing Drumstick", "Bob Naps In The Back Of The Van",
+    "Bob Builds A Drum Kit Out Of Buckets", "Bob's Very Calm Day", "Bob Counts Everyone In"] },
   { id: "mando", name: "Mandalorian Fic", emoji: "🪖", desc: "+5% Beskar from bounties per fic", titles: [
     "Din Djarin Has Feelings (Eventually)", "This Is The Way (To The Kitchen)", "Grogu Gets Into The Pantry",
     "Beskar Armor Care Instructions", "Found Family, No Notes", "Mudhorn Hurt/Comfort"] },
-  { id: "warframe", name: "Warframe Fic", emoji: "🌀", desc: "+5% Void Trace income per fic", titles: [
-    "Tenno Are Tired (Hurt/Comfort)", "The Operator Needs A Nap", "Ordis Is Lonely: A Study",
-    "Orbiter Cozy Fic", "Kubrow Whispers, Part 47", "Void Trace Poetry"] },
-  { id: "bint", name: "Binturong Romance", emoji: "🍿", desc: "+5% Popcorn Musk production per fic", titles: [
-    "Binturong Dating Sim: Popcorn Edition", "Bearcat's Big Day", "Soulmates: Smells Like Buttered Popcorn",
-    "The Binturong Who Loved Isopods", "A Tail Of Two Binturongs", "Popcorn Musk Is A Love Language"] },
-  { id: "iso", name: "Isopod Original Fiction", emoji: "🐛", desc: "+5% ALL production per fic", titles: [
-    "Rolly Polly Olly: A Novel", "The Pillbug Chronicles Vol. 1", "Damp Basement: A Memoir",
-    "Dairy Cow Isopod Slice Of Life", "Thirteen Legs, One Heart", "Isopod AU Where They're Just Guys"] },
+  { id: "spidey", name: "Spider-Man Fic", emoji: "🕷️", desc: "+5% mini-event rewards per fic", titles: [
+    "Peter Parker Needs A Nap", "Friendly Neighborhood Fluff", "Spider-Man Gets Stuck To The Ceiling",
+    "Aunt May Packs A Lunch", "Web Fluid Shortage (Slice Of Life)", "Spidey Meets An Isopod"] },
 ];
 
 // ---------- Teaser milestones: each reveals one more letter of the key ----------
@@ -228,47 +244,17 @@ const TEASER_MILESTONES = [
   { id: "m8", name: "Nearly there", test: g => g.dd >= 1 && g.runIso >= FINAL_COST * 0.1 },
 ];
 
-// ---------- Achievements (just for fun) ----------
-const ACHIEVEMENTS = [
-  { id: "a_click1", name: "Hello, Little Guy", desc: "Scoop an isopod.", test: g => g.stats.clicks >= 1 },
-  { id: "a_click100", name: "Carpal Tunnel Of Love", desc: "Scoop 100 times.", test: g => g.stats.clicks >= 100 },
-  { id: "a_click1k", name: "Professional Scooper", desc: "Scoop 1,000 times.", test: g => g.stats.clicks >= 1000 },
-  { id: "a_gen10", name: "Log Cabin", desc: "Own 10 Rotten Logs.", test: g => g.gens[0] >= 10 },
-  { id: "a_gen4", name: "Real Estate Mogul", desc: "Own an Isopod Condo Complex.", test: g => g.gens[4] >= 1 },
-  { id: "a_gen7", name: "Planetary Rot", desc: "Own a Planet-Sized Log.", test: g => g.gens[7] >= 1 },
-  { id: "a_gum", name: "Gum, Gum, Gum", desc: "Build a Gum Factory.", test: g => g.factories >= 1 },
-  { id: "a_rush", name: "Sugar Rush!", desc: "Feed the isopods gum.", test: g => g.stats.rushes >= 1 },
-  { id: "a_rush50", name: "Dentist's Nightmare", desc: "Trigger 50 Sugar Rushes.", test: g => g.stats.rushes >= 50 },
-  { id: "a_bint", name: "Smells Like Popcorn", desc: "Adopt a binturong.", test: g => g.binturongs >= 1 },
-  { id: "a_bint10", name: "Bearcat Cafe", desc: "Own 10 binturongs.", test: g => g.binturongs >= 10 },
-  { id: "a_ev1", name: "Wild Isopod Appeared!", desc: "Catch a mini-event.", test: g => g.stats.events >= 1 },
-  { id: "a_ev25", name: "Isopod Hunter", desc: "Catch 25 mini-events.", test: g => g.stats.events >= 25 },
-  { id: "a_fic1", name: "Hit Publish", desc: "Publish your first fic.", test: g => g.fic.total >= 1 },
-  { id: "a_fic10", name: "Prolific Author", desc: "Publish 10 fics.", test: g => g.fic.total >= 10 },
-  { id: "a_fic25", name: "Fandom Legend", desc: "Publish 25 fics.", test: g => g.fic.total >= 25 },
-  { id: "a_read1", name: "Just One More Chapter", desc: "Read fanfic to skip time.", test: g => g.fic.reads >= 1 },
-  { id: "a_read10", name: "Slept At 5AM Again", desc: "Do 10 reading sessions.", test: g => g.fic.reads >= 10 },
-  { id: "a_bp1", name: "I'm Not Okay (I Promise)", desc: "Perform a Black Parade.", test: g => g.parades >= 1 },
-  { id: "a_bp5", name: "The Black Parade Is Dead", desc: "Perform 5 Black Parades.", test: g => g.stats.totalParades >= 5 },
-  { id: "a_man", name: "I Have Spoken", desc: "Complete a bounty.", test: g => g.stats.bounties >= 1 },
-  { id: "a_man50", name: "Bounty Hunter Guild Member", desc: "Complete 50 bounties.", test: g => g.stats.bounties >= 50 },
-  { id: "a_void", name: "Void Dweller", desc: "Crack a relic.", test: g => g.stats.relics >= 1 },
-  { id: "a_void100", name: "Orokin Cryptographer", desc: "Crack 100 relics.", test: g => g.stats.relics >= 100 },
-  { id: "a_mast1", name: "Mastery Rank 1", desc: "Master a mission.", test: g => g.mastered.mando || g.mastered.void },
-  { id: "a_mast2", name: "Mastery Rank 2", desc: "Master both missions.", test: g => g.mastered.mando && g.mastered.void },
-  { id: "a_dd", name: "Killjoy", desc: "Survive Danger Days.", test: g => g.dd >= 1 },
-  { id: "a_1e12", name: "Trillions Of Tiny Legs", desc: "Earn a trillion Isopods in one run.", test: g => g.runIso >= 1e12 },
-  { id: "a_1e30", name: "More Isopods Than Atoms", desc: "Earn 1e30 Isopods in one run.", test: g => g.runIso >= 1e30 },
-];
+// ---------- Achievements: removed. The only goals are the Key milestones above. ----------
+const ACHIEVEMENTS = [];
 
 // ---------- Story log (shown once, in order of triggers) ----------
 const STORY = {
-  start: "Lorelai finds a log in the backyard. There's something moving under it. Several somethings.",
+  start: "You find a log in the backyard. There's something moving under it. Several somethings. Nobody else is going to look after them, so it's you.",
   gum: "Somebody left gum on the log. The isopods are weirdly into it. Is this healthy? (It's fine. Probably.)",
   binturong: "A binturong wanders in. It smells like buttered popcorn. Nobody questions this.",
-  bp1: "Mascara runs. The parade begins. Everything is reset, but something remains: Eyeliner, and a feeling.",
-  fic: "Lorelai opens a blank document. The cursor blinks. The isopods lean in to read over her shoulder.",
-  mission: "Two paths open: a bounty board, and a rift in the Void. The isopods look up at you expectantly.",
+  bp1: "Mascara runs. You raise your arm and count off the beat, and the whole empire falls in step behind you. You have marched before. Everything resets, but something remains: Eyeliner, and the muscle memory.",
+  fic: "You open a blank document. The cursor blinks. The isopods lean in to read over your shoulder.",
+  mission: "Two paths open: a bounty board, and a crack in the Void. The isopods look up at you expectantly. They only march where you lead.",
   mastery1: "One mission mastered. The isopods have learned something. Probably.",
   mastery2: "Both missions mastered. Something in the dark has noticed.",
   dd: "Danger Days. Everything bright and dangerous. The Killjoys welcome you into the desert.",
@@ -302,6 +288,10 @@ const TICKER = [
   "Skeleton in the closet? It's an isopod. It's fine. It likes the closet.",
   "Mars looked at the empty fish tank and sighed in gecko.",
   "May your eyeliner be sharp and your terrariums humid.",
+  "Left, right, left, tiny leg, tiny leg, tiny leg, tiny leg. You taught them that.",
+  "Band kid energy: you count in the whole empire and they actually listen.",
+  "Eyes up, toes pointed, isopods in a straight line. Somebody remembers marching band.",
+  "Every parade needs someone at the front. It's you. It was always you.",
 ];
 
 // ---------- Mini-events ----------
@@ -309,7 +299,7 @@ const EVENT_TYPES = [
   { id: "wild", emoji: "🐛", label: "Wild Isopod", weight: 6, test: () => true },
   { id: "popcorn", emoji: "🍿", label: "Popcorn Cloud", weight: 3, test: g => g.binturongs >= 1 },
   { id: "bubble", emoji: "🫧", label: "Chaos Gum Bubble", weight: 3, test: g => g.factories >= 1 },
-  { id: "void", emoji: "🌀", label: "Void Fissure", weight: 3, test: g => g.mission.choice === "void" || g.mission.choice === "both" },
+  { id: "void", emoji: "🌀", label: "Void Rift", weight: 3, test: g => g.mission.choice === "void" || g.mission.choice === "both" },
   { id: "bookmark", emoji: "🔖", label: "New Chapter Alert", weight: 0, test: g => g.lifeIso >= FIC_UNLOCK && g.fic.total >= 1 },
   { id: "gecko", emoji: "🦎", label: "Mars Is Hunting", weight: 2, test: g => g.lifeIso >= 2000 },
   { id: "zoomies", emoji: "💨", label: "Binturong Zoomies", weight: 1, test: g => g.binturongs >= 1 },
@@ -331,7 +321,7 @@ const TANK_STEPS = [
 const ABILITIES = [
   { id: "frenzy", emoji: "👆", name: "Scoop Frenzy", cd: 90, desc: "Scooping x10 for 15s. Autoclicker included.", test: g => g.lifeIso >= 200 },
   { id: "stampede", emoji: "🌊", name: "Isopod Stampede", cd: 240, desc: "Instantly gain 5 minutes of Isopod production.", test: g => g.lifeIso >= 1000 },
-  { id: "pep", emoji: "📣", name: "Black Parade Pep Rally", cd: 150, desc: "ALL production x5 for 20s.", test: g => g.lifeIso >= 10000 },
+  { id: "pep", emoji: "📣", name: "Marching Cadence", cd: 150, desc: "You count the beat and the whole empire steps in time. ALL production x5 for 20s.", test: g => g.lifeIso >= 10000 },
   { id: "gum", emoji: "🫧", name: "Gum Frenzy", cd: 180, desc: "Instantly gain 2 minutes of Gum.", test: g => g.factories >= 1 },
   { id: "serenade", emoji: "🎶", name: "Binturong Serenade", cd: 180, desc: "Instantly gain 2 minutes of Popcorn Musk.", test: g => g.binturongs >= 1 },
 ];

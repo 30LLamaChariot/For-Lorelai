@@ -38,7 +38,7 @@ function fmtTime(sec) {
 
 // ---------- State ----------
 function freshMando() { return { beskar: 0, total: 0, jobs: [], lastBid: null }; }
-function freshFic() { return { words: 0, kudos: 0, bookmarks: 0, bmNext: 0, total: 0, reads: 0, fics: { mcr: 0, mando: 0, warframe: 0, bint: 0, iso: 0 }, order: [] }; }
+function freshFic() { return { words: 0, kudos: 0, bookmarks: 0, bmNext: 0, total: 0, reads: 0, fics: { mcr: 0, gerard: 0, mikey: 0, frank: 0, ray: 0, bob: 0, mando: 0, spidey: 0 }, order: [] }; }
 function freshVoid() { return { traces: 0, ducats: 0, total: 0, parts: Array(VOID_PARTS).fill(0), cracked: 0, cd: 0, last: null }; }
 
 function newGame() {
@@ -61,6 +61,7 @@ function newGame() {
     mars: { fedUntil: 0, treats: 0, pets: 0 },
     tank: 0,
     heat: 0,
+    autoOn: { gens: true, shop: true, gum: true, sanc: true },
     abil: {},
     autoAcc: 0,
     settings: { muted: false, vol: 0.5 },
@@ -88,7 +89,7 @@ function computeFx(g) {
     muskRate: 1, muskPower: 1, offEff: OFFLINE_BASE_EFF, offCap: OFFLINE_BASE_CAP_H, autoBuy: false,
     eventRate: 1, eventPower: 1, startIso: 0, eyeGain: 1, kjGain: 1, both: false, lowgens: 1, highgens: 1,
     bSlots: 1, bReward: 1, bSuccess: 0, bAuto: false, vRate: 1, vAuto: false, vRadiant: false, vDucat: 1,
-    wordRate: 1, kudosRate: 1, readEff: 0.5, bmRate: 1, autoClick: 0,
+    wordRate: 1, kudosRate: 1, readEff: 0.5, bmRate: 1, autoClick: 0, aGens: false, aShop: false, aGum: false, aSanc: false, autoBig: false,
   };
   for (let i = 0; i < GENS.length; i++) f["gen" + i] = 1;
   for (const id in g.up) {
@@ -116,7 +117,7 @@ function buffMult() { let m = 1; for (const b of game.buffs) m *= b.x; return m;
 const ficOn = () => game.lifeIso >= FIC_UNLOCK || game.fic.total > 0;
 const ficBonus = id => 1 + FIC_PER * game.fic.fics[id];
 const masteredCount = () => (game.mastered.mando ? 1 : 0) + (game.mastered.void ? 1 : 0);
-const globalMult = () => fx.global * marsMult() * tankMult() * eyeMult() * kjMult() * masteryMult() * muskMult() * partsMult() * ficBonus("iso");
+const globalMult = () => fx.global * marsMult() * tankMult() * eyeMult() * kjMult() * masteryMult() * muskMult() * partsMult() * ficBonus("gerard");
 const prodMult = () => globalMult() * (sugarActive() ? fx.sugarMult : 1) * buffMult();
 
 // ---------- Tiny Room: Mars & the fish tank ----------
@@ -152,11 +153,11 @@ function isoPerSec() {
 }
 const comboMult = () => 1 + (COMBO_MULT - 1) * (game.heat / COMBO_MAX);
 function clickBuff() { let m = 1; for (const b of game.buffs) if (b.c) m *= b.c; return m; }
-const clickValue = () => (1 + isoPerSec() * fx.clickProd) * fx.click * comboMult() * clickBuff();
-const gumPerSec = () => game.factories * fx.gumRate;
-const muskPerSec = () => game.binturongs * 0.1 * fx.muskRate * ficBonus("bint");
+const clickValue = () => (1 + isoPerSec() * fx.clickProd) * fx.click * ficBonus("frank") * comboMult() * clickBuff();
+const gumPerSec = () => game.factories * fx.gumRate * ficBonus("mikey");
+const muskPerSec = () => game.binturongs * 0.1 * fx.muskRate * ficBonus("ray");
 const sugarCost = () => Math.max(10, 20 * gumPerSec());
-const voidRate = () => VOID_BASE_RATE * fx.vRate * ficBonus("warframe");
+const voidRate = () => VOID_BASE_RATE * fx.vRate * ficBonus("bob");
 const relicCost = () => (fx.vRadiant ? RELIC_COST_RADIANT : RELIC_COST);
 const bountySlots = () => fx.bSlots;
 const bountyChance = b => Math.min(0.99, b.chance + fx.bSuccess);
@@ -204,8 +205,10 @@ function scoop() {
 
 // Buys up to `qty` (a number or "max"), limited by what you can afford. Returns how many were bought.
 function buyCount(qty, afford) { return qty === "max" ? afford : Math.min(qty, afford); }
+const genCap = i => GEN_MAX[i] || 200;
+const genLeft = i => Math.max(0, genCap(i) - game.gens[i]);
 function buyGen(i, qty) {
-  const n = buyCount(qty, geoMax(GENS[i].cost, COST_GROWTH, game.gens[i], game.iso));
+  const n = Math.min(genLeft(i), buyCount(qty, geoMax(GENS[i].cost, COST_GROWTH, game.gens[i], game.iso)));
   if (n < 1) return 0;
   game.iso -= genCost(i, n);
   game.gens[i] += n;
@@ -336,7 +339,9 @@ const wordsPerSec = () => (1 + 0.1 * game.binturongs) * (sugarActive() ? 2 : 1) 
 const kudosPerSec = () => game.fic.total * FIC_KUDOS_PER * fx.kudosRate;
 const ficCost = () => FIC_BASE_COST * Math.pow(FIC_GROWTH, game.fic.total);
 const writeValue = () => 5 + wordsPerSec() * 3;
-function writeParagraph() { const v = writeValue(); game.fic.words += v; return v; }
+// Hold-to-write: words flow while the button is held; holding builds "flow" (up to x3 after 6s). Called every frame by the main loop.
+const writeFlow = held => 1 + 2 * Math.min(1, held / 6);
+function writeHold(dt, held) { const v = writeValue() * 4 * writeFlow(held) * dt; game.fic.words += v; return v; }
 function publishFic(id) {
   const f = game.fic, cost = ficCost();
   if (!FANDOMS.some(x => x.id === id) || f.words < cost) return false;
@@ -493,7 +498,7 @@ function catchEvent() {
   if (!cur) return null;
   game.ev.cur = null;
   game.stats.events++;
-  const p = fx.eventPower, ips = isoPerSec();
+  const p = fx.eventPower * ficBonus("spidey"), ips = isoPerSec();
   let msg = "";
   switch (cur.type) {
     case "wild": { const a = Math.max(ips * 30, 25) * p; addIso(a); msg = `A wild isopod brought +${fmt(a)} Isopods!`; break; }
@@ -503,7 +508,7 @@ function catchEvent() {
       msg = `Popcorn Cloud! +${fmt(a, true)} Musk and x3 production for 15s.`; break;
     }
     case "bubble": { const a = Math.max(gumPerSec() * 45, 20) * p; game.gum += a; msg = `Chaos Gum Bubble! +${fmt(a)} Gum.`; break; }
-    case "void": { const a = voidRate() * 90 * p; game.mission.void.traces += a; msg = `Void Fissure! +${fmt(a)} Void Traces.`; break; }
+    case "void": { const a = voidRate() * 90 * p; game.mission.void.traces += a; msg = `Void Rift! +${fmt(a)} Void Dust.`; break; }
     case "gecko": { const a = Math.max(ips * 45, 40) * p; addIso(a); msg = `Mars caught a snack and shared the spoils! +${fmt(a)} Isopods.`; break; }
     case "bookmark": { game.fic.bookmarks++; msg = "New chapter! +1 Bookmark. Time to read."; break; }
     case "zoomies": {
@@ -535,14 +540,36 @@ function useAbility(id) {
   return msg;
 }
 
-// ---------- Auto-buy (Famous Last Words path) ----------
-function autoBuyGens() {
-  let budget = game.iso * 0.25;
-  for (let i = GENS.length - 1; i >= 0; i--) {
-    const n = geoMax(GENS[i].cost, COST_GROWTH, game.gens[i], budget);
-    if (n >= 1) {
-      const c = genCost(i, n);
-      game.iso -= c; budget -= c; game.gens[i] += n; msMult[i] = genMsMult(game.gens[i]);
+// ---------- Autobuyers (one per main tab; bought with Eyeliner, they rebuy everything after a reset) ----------
+function autoBuyUpgrades(kinds, frac) {
+  for (const u of UPGRADES) {
+    if (!kinds.includes(u.kind) || !canBuyUpgrade(u)) continue;
+    if (u.cost > getCur(u.cur) * frac) continue;
+    spendCur(u.cur, u.cost); game.up[u.id] = true; refreshFx();
+  }
+}
+function autoBuyAll() {
+  const frac = fx.autoBig ? 0.5 : 0.25;
+  const on = game.autoOn;
+  if (fx.aShop && on.shop) autoBuyUpgrades(["shop"], 0.5);
+  if (fx.aGum && on.gum) {
+    autoBuyUpgrades(["gum"], 0.5);
+    const n = geoMax(FACTORY.c0, FACTORY.r, game.factories, game.iso * frac);
+    if (n >= 1) { game.iso -= geoCost(FACTORY.c0, FACTORY.r, game.factories, n); game.factories += n; }
+  }
+  if (fx.aSanc && on.sanc) {
+    autoBuyUpgrades(["musk"], 0.5);
+    const n = geoMax(BINTURONG.c0, BINTURONG.r, game.binturongs, game.gum * frac);
+    if (n >= 1) { game.gum -= geoCost(BINTURONG.c0, BINTURONG.r, game.binturongs, n); game.binturongs += n; }
+  }
+  if (fx.aGens && on.gens) {
+    let budget = game.iso * frac;
+    for (let i = GENS.length - 1; i >= 0; i--) {
+      const n = Math.min(genLeft(i), geoMax(GENS[i].cost, COST_GROWTH, game.gens[i], budget));
+      if (n >= 1) {
+        const c = genCost(i, n);
+        game.iso -= c; budget -= c; game.gens[i] += n; msMult[i] = genMsMult(game.gens[i]);
+      }
     }
   }
 }
@@ -569,7 +596,7 @@ function tick(dt, quiet) {
   game.autoAcc += dt;
   if (game.autoAcc >= 1) {
     game.autoAcc = 0;
-    if (fx.autoBuy) autoBuyGens();
+    autoBuyAll();
     checkProgress();
   }
 
